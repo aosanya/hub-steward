@@ -104,7 +104,11 @@ that replaced another and was then retired still hides the older version. The
 current list leaves out replaced and retired rows; `history=true` lists the
 replaced rows and the retired rows (`deleted: true`, `deleted_by`,
 `deleted_reason`, `deleted_on`). The sibling's default `ListRecordRows` hides
-retired rows for every other reader.
+retired rows for every other reader. `row_id` (query on the route, argument on
+the tool) reads that one row and is refused with 400
+`row_id is not a current row of <record>` when the row is not current, the
+assumed group does not reach it or the caller may view no field of the record;
+without `row_id` the list is unchanged and never refused for those reasons.
 
 ### Closed doors
 
