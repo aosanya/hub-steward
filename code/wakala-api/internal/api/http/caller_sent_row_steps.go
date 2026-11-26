@@ -58,7 +58,7 @@ func sentRowItem(step agencymodels.WorkItem, workflow agencymodels.Workflow, rec
 	case step.RowAction == agencymodels.RowActionEdit && row.AddedBy == caller && row.Replaces != "":
 		item.SentAt, item.Answers = row.CreatedAt, answersOf(row)
 	case step.RowAction == agencymodels.RowActionDelete && row.Deleted && row.DeletedBy == caller:
-		item.SentAt, item.Answers = row.DeletedOn, map[string]string{agencymodels.DeleteReasonPrompt: row.DeletedReason}
+		item.SentAt, item.Answers, item.Note = row.DeletedOn, map[string]string{}, &reasonNote{Reason: row.DeletedReason, At: row.DeletedOn}
 	default:
 		return sentStep{}, false
 	}

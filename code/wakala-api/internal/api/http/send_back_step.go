@@ -196,7 +196,7 @@ func (d *Deps) sendBackStep(ctx context.Context, instanceID, stepID string, req 
 	}
 	release := d.stepSendLocks().acquire(instanceID + "\x00" + req.OrderID)
 	defer release()
-	target, err := d.returnedStepOf(ctx, m, chain, index, req.OrderID, name, reason)
+	target, err := d.returnedStepOf(ctx, instanceID, m, chain, index, req.OrderID, name, reason)
 	if err != nil {
 		return sendBackResult{}, err
 	}
@@ -208,7 +208,7 @@ func (d *Deps) sendBackStep(ctx context.Context, instanceID, stepID string, req 
 	return sendBackResult{StepID: chain[target].step.ID, OrderID: req.OrderID, RoleName: roleNameOf(roles, stepActorRoleID(chain[target].step))}, nil
 }
 
-func (d *Deps) returnedStepOf(ctx context.Context, m mwanachamaagency.AgencyManager, chain []formStep, index int, orderID, returnedBy, reason string) (int, error) {
+func (d *Deps) returnedStepOf(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, chain []formStep, index int, orderID, returnedBy, reason string) (int, error) {
 	runs, err := runsOf(ctx, m, chain)
 	if err != nil {
 		return -1, err
@@ -226,7 +226,13 @@ func (d *Deps) returnedStepOf(ctx context.Context, m mwanachamaagency.AgencyMana
 		return -1, err
 	}
 	for _, row := range rows {
-		if _, err := m.ReturnRecordRow(ctx, row.ID, returnedBy, reason); err != nil {
+		if !d.callerMayDoRow(ctx, instanceID, m, chain[target].record, agencymodels.RowActionEdit, anyFieldOfRecord, &row) {
+			return -1, errRowForbidden
+		}
+	}
+	sender := mwanachamaagency.WithReturnedByID(ctx, accounts.IDFromContext(ctx))
+	for _, row := range rows {
+		if _, err := m.ReturnRecordRow(sender, row.ID, returnedBy, reason); err != nil {
 			return -1, err
 		}
 	}

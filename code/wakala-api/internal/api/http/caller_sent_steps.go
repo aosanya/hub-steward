@@ -38,6 +38,8 @@ type sentStep struct {
 	Fields       []answerField     `json:"fields"`
 	RowAction    string            `json:"row_action,omitempty"`
 	Generated    bool              `json:"generated,omitempty"`
+	SentBack     *reasonNote       `json:"sent_back,omitempty"`
+	Note         *reasonNote       `json:"note,omitempty"`
 }
 
 type sentSteps struct {
@@ -76,7 +78,7 @@ func (d *Deps) registerCallerSentStepsMCPTool(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        callerSentStepsTool,
 		Title:       "List My Sent Steps",
-		Description: "List the form steps the caller has sent, newest first: step id, title, form name, workflow id and name, the register's code, the run's order_id, the saved row's id, sent_at and the answers. Only rows the caller added, and only the current row when one was corrected. Runs of the generated Add, Edit and Delete workflows are left out unless include_generated is true. Pass limit (50 by default, 200 at most) and after, the row_id of the last item of the page before, to read on.",
+		Description: "List the form steps the caller has sent, newest first: step id, title, form name, workflow id and name, the register's code, the run's order_id, the saved row's id, sent_at and the answers. Only rows the caller added, and only the current row when one was corrected. A step the caller sent back is listed as the step the run went back to, with sent_back {reason, at} and no answers; a row the caller deleted carries its reason as note {reason, at}, not as an answer. Runs of the generated Add, Edit and Delete workflows are left out unless include_generated is true. Pass limit (50 by default, 200 at most) and after, the row_id of the last item of the page before, to read on.",
 	}, d.mcpListMySentSteps)
 }
 
@@ -151,7 +153,8 @@ func callerSentSteps(ctx context.Context, m mwanachamaagency.AgencyManager, call
 		return nil, err
 	}
 	sent := []sentStep{}
-	for _, chain := range formStepsByWorkflow(steps, records) {
+	chains := formStepsByWorkflow(steps, records)
+	for _, chain := range chains {
 		for _, link := range chain {
 			rows, err := currentRowsAddedBy(ctx, m, drafts, link.record.Code, caller)
 			if err != nil {
@@ -171,6 +174,11 @@ func callerSentSteps(ctx context.Context, m mwanachamaagency.AgencyManager, call
 		return nil, err
 	}
 	sent = append(sent, rowSteps...)
+	sentBack, err := sentBackSteps(ctx, m, chains, workflows, drafts, caller)
+	if err != nil {
+		return nil, err
+	}
+	sent = append(sent, sentBack...)
 	sort.SliceStable(sent, func(i, j int) bool {
 		if sent[i].SentAt != sent[j].SentAt {
 			return sent[i].SentAt > sent[j].SentAt

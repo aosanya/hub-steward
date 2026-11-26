@@ -72,16 +72,16 @@ func (d *Deps) designerRowVerdict(ctx context.Context, instanceID, action string
 	if err != nil || !found || !reach.reaches(row) {
 		return nil, errRowForbidden
 	}
-	if action == designerRowReturnAction {
-		return nil, nil
-	}
 	record, err := recordOfDraft(ctx, m, row.DraftID, row.RecordID, "")
 	if err != nil {
 		return nil, errRowForbidden
 	}
 	needs := agencymodels.RowActionAdd
-	if action == designerRowRetireAction {
+	switch action {
+	case designerRowRetireAction:
 		needs = agencymodels.RowActionDelete
+	case designerRowReturnAction:
+		needs = agencymodels.RowActionEdit
 	}
 	if !codes.allow(record, needs, anyFieldOfRecord) {
 		return nil, errRowForbidden

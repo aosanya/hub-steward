@@ -99,6 +99,7 @@ func (w stepRunWalk) grantTheHarnessCodes(t *testing.T) {
 			}
 		}
 	}
+	w.giveSendersEditOfTheirWorkflow(t, steps, records, names)
 	if _, present := w.roles[harnessOwnerRole]; !present {
 		return
 	}
@@ -135,4 +136,26 @@ func (w stepRunWalk) withholdRecordCodes(t *testing.T, roles ...string) {
 		}
 	}
 	w.publish(t)
+}
+
+func (w stepRunWalk) giveSendersEditOfTheirWorkflow(t *testing.T, steps []agencymodels.WorkItem, records []agencymodels.Record, names map[string]string) {
+	t.Helper()
+	for _, sender := range steps {
+		if !canBeSentBack(sender) {
+			continue
+		}
+		for name, id := range w.roles {
+			if id != stepActorRoleID(sender) || w.withheld[name] {
+				continue
+			}
+			for _, step := range steps {
+				if step.WorkflowID != sender.WorkflowID || !stepKeepsRecord(step) {
+					continue
+				}
+				if record, found := recordOfStep(records, step, names[step.ID]); found {
+					w.giveRole(t, name, record, "edit."+mwanachamaagency.RecordFieldStar)
+				}
+			}
+		}
+	}
 }
