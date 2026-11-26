@@ -39,6 +39,7 @@ type recordRowRequest struct {
 }
 
 type rowRead struct {
+	RowID   string
 	OrderID string
 	ActorID string
 	History bool
@@ -384,6 +385,13 @@ func (d *Deps) liveRecordsOf(ctx context.Context, instanceID string) ([]liveReco
 	return out, nil
 }
 
+func noRowsShown(record agencymodels.Record, read rowRead) ([]agencymodels.RecordRow, error) {
+	if read.RowID == "" {
+		return []agencymodels.RecordRow{}, nil
+	}
+	return nil, badRowError("row_id is not a current row of " + record.Name)
+}
+
 func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, read rowRead) ([]agencymodels.RecordRow, error) {
 	if err := d.requireAgentMay(ctx, instanceID, listLiveRecordRowsAction); err != nil {
 		return nil, err
@@ -409,11 +417,8 @@ func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, re
 	if err != nil {
 		return nil, err
 	}
-	if reach.reachesNoRow() {
-		return []agencymodels.RecordRow{}, nil
-	}
-	if !d.callerMayDoRow(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction, anyFieldOfRecord, nil) {
-		return []agencymodels.RecordRow{}, nil
+	if reach.reachesNoRow() || !d.callerMayDoRow(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction, anyFieldOfRecord, nil) {
+		return noRowsShown(record, read)
 	}
 	seen := d.questionsHeldFor(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction)
 	hidden := questionsOutside(record.Questions, seen)
@@ -447,9 +452,12 @@ func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, re
 	}
 	rows := []agencymodels.RecordRow{}
 	for _, row := range every {
-		if (replaced[row.ID] || row.Deleted) == read.History && (read.ActorID == "" || rowNames(seenRecord, row, read.ActorID)) && rowMeets(row, constraints) {
+		if (read.RowID == "" || row.ID == read.RowID) && (replaced[row.ID] || row.Deleted) == read.History && (read.ActorID == "" || rowNames(seenRecord, row, read.ActorID)) && rowMeets(row, constraints) {
 			rows = append(rows, rowSeenThrough(row, hidden))
 		}
+	}
+	if len(rows) == 0 {
+		return noRowsShown(record, read)
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].CreatedAt < rows[j].CreatedAt })
 	return rows, nil
@@ -571,7 +579,7 @@ func (d *Deps) listLiveRecordRows(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "where narrows the "+listLiveRecordRowsTool+" tool only; this route lists every row the caller may see")
 		return
 	}
-	read := rowRead{OrderID: r.URL.Query().Get("order_id"), ActorID: r.URL.Query().Get("answer_actor_id"), History: r.URL.Query().Get("history") == "true"}
+	read := rowRead{RowID: r.URL.Query().Get("row_id"), OrderID: r.URL.Query().Get("order_id"), ActorID: r.URL.Query().Get("answer_actor_id"), History: r.URL.Query().Get("history") == "true"}
 	rows, err := d.liveRowsOf(r.Context(), r.PathValue("instanceID"), r.PathValue("recordCode"), read)
 	if err != nil {
 		writeRecordErr(w, err)
