@@ -24,8 +24,9 @@ import { PublishReport } from "./PublishReport";
 import type { PublishClient } from "./publishApi";
 import { answersOf, formQuestionsOf, placeRefsOf, unsendable } from "./questions";
 import { afterWords, markSent } from "./sent";
-import { loadDeclaredRow, rowTitleOf, type LoadedRow } from "../../app/menu/declaredRecord";
-import { askedOf, isRowStep, keptAnswersOf, landingOf, originOf, prefillOf, rowIdOf } from "./rowStep";
+import { loadDeclaredRow, loadShownRow, rowTitleOf, type ShownRow } from "../../app/menu/declaredRecord";
+import { useLanguage } from "../../shared/language/language";
+import { askedOf, isRowStep, isSubjectStep, keptAnswersOf, landingOf, originOf, prefillOf, rowIdOf } from "./rowStep";
 import { SentBackNotice } from "./SentBackNotice";
 
 const recordsSheets = (questions: FormQuestion[]) => questions.find((q) => q.prompt.startsWith("On whose behalf"));
@@ -39,7 +40,7 @@ const problemOf = (q: FormQuestion, draft: Draft, kept: Record<string, string>) 
   return "";
 };
 
-type FormProps = { step: MemberStep; steps: StepsClient; publisher?: PublishClient; loadedRow?: LoadedRow };
+type FormProps = { step: MemberStep; steps: StepsClient; publisher?: PublishClient; loadedRow?: ShownRow };
 
 export function StepPage({ steps = mcpStepsClient, publisher }: { steps?: StepsClient; publisher?: PublishClient }) {
   const navigate = useNavigate();
@@ -50,6 +51,7 @@ export function StepPage({ steps = mcpStepsClient, publisher }: { steps?: StepsC
   const rowId = params.get("row") ?? "";
   const [attempt, setAttempt] = useState(0);
   const loaded = useLoad(() => steps.available(), `step:${stepId}:${order}:${attempt}`);
+  const { words } = useLanguage();
   const step = loaded.state === "ready" ? loaded.data.find((s) => s.id === stepId && s.orderId === order) : undefined;
   const back = () => navigate(origin.from?.path ?? doSomethingBackPath());
   const backLabel = origin.from?.title ?? doSomethingBackLabel();
@@ -72,7 +74,7 @@ export function StepPage({ steps = mcpStepsClient, publisher }: { steps?: StepsC
   if (!step || (isRowStep(step) && openedRowId === "")) {
     return (
       <Shell title="" onBack={back} backLabel={backLabel}>
-        <EmptyCard words="This task has closed." />
+        <EmptyCard words={words.taskClosed} />
       </Shell>
     );
   }
@@ -83,7 +85,9 @@ export function StepPage({ steps = mcpStepsClient, publisher }: { steps?: StepsC
 function RowStep({ step, rowId, steps, publisher }: { step: MemberStep; rowId: string; steps: StepsClient; publisher?: PublishClient }) {
   const navigate = useNavigate();
   const origin = originOf(useLocation().state);
-  const row = useLoad(() => loadDeclaredRow(step.recordCode, rowId), `row-step:${openAgencyId()}:${step.recordCode}:${rowId}`);
+  const read = isSubjectStep(step) ? loadShownRow : loadDeclaredRow;
+  const row = useLoad<ShownRow | null>(() => read(step.recordCode, rowId), `row-step:${openAgencyId()}:${step.recordCode}:${rowId}`);
+  const { words } = useLanguage();
   const back = () => navigate(origin.from?.path ?? doSomethingBackPath());
   const backLabel = origin.from?.title ?? doSomethingBackLabel();
   if (row.state === "loading") {
@@ -103,7 +107,7 @@ function RowStep({ step, rowId, steps, publisher }: { step: MemberStep; rowId: s
   if (row.data === null) {
     return (
       <Shell title="" onBack={back} backLabel={backLabel}>
-        <EmptyCard words="This task has closed." />
+        <EmptyCard words={words.taskClosed} />
       </Shell>
     );
   }

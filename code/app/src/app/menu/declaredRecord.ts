@@ -44,7 +44,9 @@ export const loadDeclaredRecord = async (key: string): Promise<DeclaredRecord | 
 export const loadRecordWorkflows = async (): Promise<Record<string, string>> =>
   Object.fromEntries((await loadLiveRecords()).filter((record) => textOf(record.key) !== "" && textOf(record.workflow_id) !== "").map((record) => [textOf(record.key), textOf(record.workflow_id)]));
 
-const rowsOfRecord = async (kept: Raw, where: PlainCondition[]): Promise<DeclaredRow[]> => (await loadLiveRows(kept, where.length > 0 ? { where } : {})).map(rowOf);
+const rowsRead = async (kept: Raw, args: Raw): Promise<DeclaredRow[]> => (await loadLiveRows(kept, args)).map(rowOf);
+
+const rowsOfRecord = (kept: Raw, where: PlainCondition[]) => rowsRead(kept, where.length > 0 ? { where } : {});
 
 export const loadDeclaredRows = async (key: string, where: PlainCondition[]): Promise<DeclaredRow[]> => {
   const kept = recordWithKey(await loadLiveRecords(), key);
@@ -52,6 +54,8 @@ export const loadDeclaredRows = async (key: string, where: PlainCondition[]): Pr
 };
 
 export type LoadedRow = { record: DeclaredRecord; row: DeclaredRow; position: number };
+
+export type ShownRow = Pick<LoadedRow, "record" | "row"> & { position?: number };
 
 export const loadDeclaredRow = async (key: string, rowId: string): Promise<LoadedRow | null> => {
   const kept = recordWithKey(await loadLiveRecords(), key);
@@ -79,6 +83,20 @@ export const loadRowTitles = async (picks: RowPick[]): Promise<Record<string, st
   return Object.fromEntries(titled.flat());
 };
 
+const refusedRow = /row_id is not a current row/;
+
+const noneWhenRefused = (error: unknown): DeclaredRow[] => {
+  if (error instanceof Error && refusedRow.test(error.message)) return [];
+  throw error;
+};
+
+export const loadShownRow = async (key: string, rowId: string): Promise<ShownRow | null> => {
+  const kept = recordWithKey(await loadLiveRecords(), key);
+  if (!kept) return null;
+  const row = (await rowsRead(kept, { row_id: rowId }).catch(noneWhenRefused)).find((one) => one.id === rowId);
+  return row ? { record: declaredOf(kept), row } : null;
+};
+
 export const isUnsupported = (question: Question) => unsupportedAnswerTypes.includes(question.answerType);
 
 export const mayAddRowsTo = (record: DeclaredRecord) => record.canAdd && record.questions.length > 0 && !record.questions.some((question) => question.required && isUnsupported(question));
@@ -102,8 +120,8 @@ export const titlePromptOf = (record: DeclaredRecord) => record.questions[0]?.pr
 
 export const metaPromptsOf = (record: DeclaredRecord) => record.questions.slice(1, 3).map((question) => question.prompt);
 
-export const rowTitleOf = (record: DeclaredRecord, row: DeclaredRow, position: number) =>
-  record.questions.map((question) => row.answers[question.prompt] ?? "").find((answer) => answer !== "") ?? `${record.name} ${position}`;
+export const rowTitleOf = (record: DeclaredRecord, row: DeclaredRow, position?: number) =>
+  record.questions.map((question) => row.answers[question.prompt] ?? "").find((answer) => answer !== "") ?? [record.name, position].filter((part) => part !== undefined).join(" ");
 
 export const listRowsOf = (record: DeclaredRecord, rows: DeclaredRow[]): RecordRow[] => {
   const raw = rows.map((row) => ({ id: row.id, answers: row.answers }));

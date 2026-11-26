@@ -204,6 +204,7 @@ export const magyar: Words = {
   myWorkStart: "Indítás",
   myWorkNothingToDo: "Nem vár rád semmi",
   myWorkToDoFailed: "A feladataid nem töltődtek be.",
+  taskClosed: "Ez a feladat lezárult.",
   messageErrorTitle: "Hiba történt",
   messageWarningTitle: "Figyelem",
   messageInfoTitle: "Tudnivaló",
