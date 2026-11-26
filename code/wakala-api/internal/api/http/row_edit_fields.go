@@ -4,6 +4,8 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
 
 	mwanachamaagency "github.com/aosanya/mwanachama-backend-agency"
 	agencymodels "github.com/aosanya/mwanachama-backend-agency/models"
@@ -39,6 +41,26 @@ func (d *Deps) editedWrite(ctx context.Context, instanceID string, m mwanachamaa
 	}
 	changes := write.changesAllowedBy(codes, record)
 	return changes.carryingOver(old, record, allowanceOf(chosen).Extra), nil
+}
+
+func (d *Deps) rowReturnedToEditor(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, record agencymodels.Record, row agencymodels.RecordRow) agencymodels.RecordRow {
+	seen := d.questionsHeldFor(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction)
+	if len(seen) == 0 {
+		row.Answers, row.PlaceRefs = map[string]string{}, nil
+		return row
+	}
+	return rowSeenThrough(row, questionsOutside(record.Questions, seen))
+}
+
+func (d *Deps) refusalWithoutUnseenValues(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, record agencymodels.Record, sent, stored map[string]string, refusal error) error {
+	seen := d.questionsHeldFor(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction)
+	for _, q := range questionsOutside(record.Questions, seen) {
+		carried := givenAnswerOf(stored, q) != givenAnswerOf(sent, q)
+		if carried && strings.Contains(refusal.Error(), strconv.Quote(q.Prompt)) {
+			return badRowError(q.Prompt + " holds a value this record no longer accepts, so nothing was saved")
+		}
+	}
+	return refusal
 }
 
 func (w rowWrite) changesAllowedBy(codes rowCodes, record agencymodels.Record) rowWrite {

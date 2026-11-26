@@ -503,7 +503,11 @@ func (d *Deps) addLiveRow(ctx context.Context, instanceID, recordCode string, re
 			return agencymodels.RecordRow{}, err
 		}
 	}
-	return d.writeRow(ctx, instanceID, m, draftID, record, rowWrite{Answers: req.Answers, OrderID: req.OrderID, Replaces: req.Replaces})
+	row, err := d.writeRow(ctx, instanceID, m, draftID, record, rowWrite{Answers: req.Answers, OrderID: req.OrderID, Replaces: req.Replaces})
+	if err != nil || req.Replaces == "" {
+		return row, err
+	}
+	return d.rowReturnedToEditor(ctx, instanceID, m, record, row), nil
 }
 
 type rowWrite struct {
@@ -547,11 +551,15 @@ func (d *Deps) writeRow(ctx context.Context, instanceID string, m mwanachamaagen
 	if err != nil {
 		return agencymodels.RecordRow{}, err
 	}
-	return m.CreateRecordRow(ctx, agencymodels.RecordRow{
+	row, err := m.CreateRecordRow(ctx, agencymodels.RecordRow{
 		DraftID: draftID, RecordID: record.ID, RoleID: roleID,
 		AddedBy: accounts.IDFromContext(ctx), Answers: write.Answers, PlaceRefs: write.PlaceRefs,
 		OrderID: write.OrderID, Replaces: write.Replaces, SendKey: write.SendKey, Tags: tags,
 	})
+	if err != nil && write.Replaces != "" {
+		err = d.refusalWithoutUnseenValues(ctx, instanceID, m, record, sent, write.Answers, err)
+	}
+	return row, err
 }
 
 func (d *Deps) listLiveRecords(w http.ResponseWriter, r *http.Request) {

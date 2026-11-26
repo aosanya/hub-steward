@@ -352,29 +352,58 @@ func TestADirectEditReturnsOnlyTheFieldsTheEditorMayView(t *testing.T) {
 	}
 }
 
+func (w reachWalk) nowAsksANumberFor(t *testing.T, at int) {
+	t.Helper()
+	ctx := context.Background()
+	draft, err := w.manager.GetRecord(ctx, w.record.ID)
+	if err != nil {
+		t.Fatalf("GetRecord: %v", err)
+	}
+	draft.Questions[at].AnswerType = agencymodels.AnswerNumber
+	if _, err := w.manager.UpdateRecord(ctx, draft); err != nil {
+		t.Fatalf("UpdateRecord: %v", err)
+	}
+	w.publish(t)
+}
+
 func TestACarriedValueTheRecordNoLongerAcceptsRefusesTheEditWithoutShowingIt(t *testing.T) {
+	cases := map[string]map[string]string{
+		"left out":   {"Outcome": "Won"},
+		"sent empty": {"Outcome": "Won", "Estimated value": ""},
+	}
+	for _, path := range bothEditPaths {
+		for name, answers := range cases {
+			t.Run(path.name+", "+name, func(t *testing.T) {
+				w := newEditWalk(t)
+				w.roleCarrying(t, "Outcome clerk", "edit.outcome")
+				editor := path.editor(t, w, "Outcome clerk")
+				old := w.seedTender(t, "emea")
+				w.nowAsksANumberFor(t, 2)
+
+				rec := path.edit(w, t, editor, old, answers)
+
+				wantRefusalNaming(t, path.name, rec, "Estimated value")
+				if strings.Contains(rec.Body.String(), "ninety thousand") {
+					t.Errorf("%s: refusal %q shows a value the editor may not view", path.name, rec.Body.String())
+				}
+				w.wantUntouched(t, path.name, old)
+			})
+		}
+	}
+}
+
+func TestARefusedValueTheEditorSentIsStillExplained(t *testing.T) {
 	for _, path := range bothEditPaths {
 		t.Run(path.name, func(t *testing.T) {
 			w := newEditWalk(t)
-			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
-			editor := path.editor(t, w, "Outcome clerk")
+			w.roleCarrying(t, "Estimator", "edit.estimated_value", "edit.outcome")
+			editor := path.editor(t, w, "Estimator")
 			old := w.seedTender(t, "emea")
-			draft, err := w.manager.GetRecord(context.Background(), w.record.ID)
-			if err != nil {
-				t.Fatalf("GetRecord: %v", err)
-			}
-			draft.Questions[2].AnswerType = agencymodels.AnswerNumber
-			if _, err := w.manager.UpdateRecord(context.Background(), draft); err != nil {
-				t.Fatalf("UpdateRecord: %v", err)
-			}
-			w.publish(t)
+			w.nowAsksANumberFor(t, 2)
 
-			rec := path.edit(w, t, editor, old, map[string]string{"Outcome": "Won"})
+			rec := path.edit(w, t, editor, old, map[string]string{"Estimated value": "a lot"})
 
-			wantRefusalNaming(t, path.name, rec, "Estimated value")
-			if strings.Contains(rec.Body.String(), "ninety thousand") {
-				t.Errorf("%s: refusal %q shows a value the editor may not view", path.name, rec.Body.String())
-			}
+			wantRefusalNaming(t, path.name, rec, "is a number")
 			w.wantUntouched(t, path.name, old)
 		})
 	}
