@@ -44,7 +44,9 @@ export const liveRecordsHub = (hub: LiveHub) =>
     if (tool === "agency_list_live_records") return { items: hub.records.map(recordServed) };
     if (tool === "agency_list_live_record_rows") {
       const record = hub.records.find((one) => one.key === given.record_code || one.code === given.record_code);
-      return { items: record ? (hub.rows?.[record.key] ?? []).map((row) => rowServed(record, row)) : [] };
+      const kept = record ? (hub.rows?.[record.key] ?? []).filter((row) => given.row_id === undefined || row.id === given.row_id) : [];
+      if (given.row_id !== undefined && kept.length === 0) throw new mcp.McpError(`agency_list_live_record_rows: row_id is not a current row of ${record?.name ?? ""}`);
+      return { items: record ? kept.map((row) => rowServed(record, row)) : [] };
     }
     if (tool === "agency_add_live_record_row") return hub.added ?? { id: "r-new" };
     return hub.otherwise ? hub.otherwise(tool, given) : { items: [] };

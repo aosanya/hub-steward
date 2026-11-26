@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetOpenAgency, openAgency } from "../../shared/wakala/openAgency";
 import { routes } from "../../app/routes";
-import { liveRecordsHub, type FakeRow } from "../../shared/wakala/liveRecords.test-support";
+import * as mcp from "../../shared/wakala/mcp";
+import { liveRecordsHub, recordServed, rowsAsked, type FakeRow } from "../../shared/wakala/liveRecords.test-support";
 import { memberStepOf, type MemberStep, type StepsClient } from "./api";
 import { forgetSent } from "./sent";
 import { StepPage } from "./StepPage";
@@ -174,5 +175,63 @@ describe("a step of a workflow with a subject record", () => {
     await waitFor(() => expect(submit).toHaveBeenCalled());
     expect(submit.mock.calls[0][0]).toMatchObject({ id: "s-review", orderId: "o-1", rowId: "r1", state: "waiting" });
     expect(submit.mock.calls[0][1]).toEqual({ Decision: "Go", "Reviewer note": "Looks fine" });
+  });
+});
+
+const closedWords = [
+  ["en", "This task has closed."],
+  ["sw", "Kazi hii imefungwa."],
+  ["hu", "Ez a feladat lezárult."],
+];
+
+const failingRows = (failure: string) =>
+  vi.spyOn(mcp, "callTool").mockImplementation(async (_agency, tool) => {
+    if (tool === "agency_list_live_records") return { items: [recordServed(tenders)] };
+    throw new mcp.McpError(failure);
+  });
+
+describe("the row of a subject step that the person may not be shown", () => {
+  it("is read by its id and no other row is asked for", async () => {
+    const live = hub();
+    await show(clientOf([goOrNoGo]), "s-go");
+    expect(await screen.findByText("Bridge")).toBeInTheDocument();
+    expect(rowsAsked(live).map((asked) => asked.row_id)).toEqual(["r1"]);
+  });
+
+  it.each(closedWords)("shows the words of a closed task in %s and asks nothing", async (language, said) => {
+    window.localStorage.setItem("hub.language", language);
+    failingRows("agency_list_live_record_rows: row_id is not a current row of Tenders");
+    await show(clientOf([goOrNoGo]), "s-go");
+    expect(await screen.findByText(said)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bridge")).not.toBeInTheDocument();
+  });
+
+  it("is refused the same way on a later step of the run", async () => {
+    await show(clientOf([{ ...review, rowId: "r404" }]), "s-review", "o-1");
+    expect(await screen.findByText("This task has closed.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Reviewer note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send" })).not.toBeInTheDocument();
+  });
+
+  it("is refused the same way when the page address names it", async () => {
+    await show(clientOf([firstStep]), "s-first", "", "r404");
+    expect(await screen.findByText("This task has closed.")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+
+  it("is not called closed when the read fails for another reason", async () => {
+    failingRows("wakala answered 500: internal error");
+    await show(clientOf([goOrNoGo]), "s-go");
+    expect(await screen.findByText("This task could not be opened.")).toBeInTheDocument();
+    expect(screen.queryByText("This task has closed.")).not.toBeInTheDocument();
+  });
+
+  it("heads the page with no number of a row when none of the shown fields has an answer", async () => {
+    liveRecordsHub({ records: [tenders], rows: { "RC-1": [{ id: "r1", answers: {} }] } });
+    await show(clientOf([goOrNoGo]), "s-go");
+    expect(await screen.findByRole("radio", { name: "Go" })).toBeInTheDocument();
+    expect(screen.getByText("Tenders")).toBeInTheDocument();
+    expect(screen.queryByText("Tenders 1")).not.toBeInTheDocument();
   });
 });
