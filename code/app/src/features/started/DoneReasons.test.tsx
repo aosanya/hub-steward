@@ -52,8 +52,7 @@ describe("a step she sent back, on the Done list", () => {
   it("reads Sent back, not Sent, with the reason and the time she sent it back", async () => {
     await showDone([sentBack]);
     const row = await rowOf(sentBack.title);
-    expect(row).toHaveTextContent("Form · Sent back");
-    expect(row).not.toHaveTextContent("Form · Sent ");
+    expect(row.querySelector(".meta")?.textContent).toBe("Form · Sent back");
     expect(row).toHaveTextContent(`Sent back ${dateTimeWords(sentBackAt)}. Reason: The amount is missing`);
   });
 

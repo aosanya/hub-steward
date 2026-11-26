@@ -3,8 +3,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { openAgencyId } from "../../shared/wakala/openAgency";
 import { useLoad } from "../forms/useLoad";
 import { doneSources, newestFirst, type DoneClient, type DoneItem, type DonePage } from "./done";
+import { useLanguage } from "../../shared/language/language";
+import type { Words } from "../../shared/language/words";
 import { Button } from "../../shared/ui/Button";
-import { shortDayWords } from "../../shared/ui/days";
+import { dateTimeWords, shortDayWords } from "../../shared/ui/days";
 import { ListRow, Rows } from "../../shared/ui/ListRow";
 import { EmptyCard, LoadFailed, LoadingLine } from "../../shared/ui/LoadState";
 
@@ -18,16 +20,25 @@ const showMoreWords = "Show more";
 
 const dayLine = (item: DoneItem) => shortDayWords(item.endedAt) ?? "";
 
+const stateOf = (item: DoneItem, words: Words) => (item.sentBack ? words.doneSentBack : item.state);
+
+const reasonLine = (item: DoneItem, words: Words) => {
+  if (item.sentBack?.reason) return words.doneSentBackReason.replace("{at}", dateTimeWords(item.sentBack.at) ?? item.sentBack.at).replace("{reason}", item.sentBack.reason);
+  if (item.note?.reason) return words.doneNoteReason.replace("{reason}", item.note.reason);
+  return "";
+};
+
 function DoneRows({ items }: { items: DoneItem[] }) {
   const navigate = useNavigate();
   const backTo = useLocation().pathname;
+  const { words } = useLanguage();
   return (
     <Rows>
       {items.map((item) => (
         <ListRow
           key={item.id}
           title={item.title || item.workflow}
-          meta={[[item.workflow, item.state].filter(Boolean).join(" · "), dayLine(item)]}
+          meta={[[item.workflow, stateOf(item, words)].filter(Boolean).join(" · "), dayLine(item), reasonLine(item, words)]}
           end={item.path ? "›" : undefined}
           onClick={item.path ? () => navigate(item.path, { state: { backTo } }) : undefined}
         />

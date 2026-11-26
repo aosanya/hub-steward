@@ -6,7 +6,9 @@ import { moduleAbsent, offersOfShops } from "./api";
 
 export const donePageSize = 20;
 
-export type DoneItem = { id: string; workflow: string; title: string; state: string; endedAt: string; path: string };
+export type DoneReason = { reason: string; at: string };
+
+export type DoneItem = { id: string; workflow: string; title: string; state: string; endedAt: string; path: string; sentBack?: DoneReason; note?: DoneReason };
 
 export const doneSources = ["sentSteps", "closedGroupOrders", "calledOffGroupOrders", "deliveredOrders", "calledOffOrders"] as const;
 
@@ -100,7 +102,9 @@ const approverOf = (raw: any) => text(raw?.answers?.["Approved by"]).trim();
 
 const isGenerated = (raw: any) => raw?.generated === true;
 
-const sentItemOf = (raw: any): DoneItem =>
+const reasonOf = (value: any): DoneReason | null => (value && typeof value === "object" ? { reason: text(value.reason), at: text(value.at) } : null);
+
+const plainSentItemOf = (raw: any): DoneItem =>
   isGenerated(raw)
     ? {
         id: `form-${text(raw?.row_id)}-${text(raw?.row_action)}`,
@@ -118,6 +122,14 @@ const sentItemOf = (raw: any): DoneItem =>
         endedAt: text(raw?.sent_at),
         path: "",
       };
+
+const sentItemOf = (raw: any): DoneItem => {
+  const item = plainSentItemOf(raw);
+  const sentBack = reasonOf(raw?.sent_back);
+  if (sentBack) return { ...item, id: `${item.id}-sent-back`, state: "", sentBack };
+  const note = reasonOf(raw?.note);
+  return note ? { ...item, note } : item;
+};
 
 const sentStepsOf = (includeGenerated: boolean): SourceRead => async (after) => {
   const rows = itemsOf(await callTool("", "agency_list_my_sent_steps", pageArguments(after, includeGenerated ? { include_generated: true } : {})));
