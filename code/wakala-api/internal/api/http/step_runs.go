@@ -460,6 +460,9 @@ func (d *Deps) submitStepAnswers(ctx context.Context, instanceID, stepID string,
 	if err != nil {
 		return stepAnswersResult{}, err
 	}
+	if _, err := d.addableAnswers(ctx, instanceID, m, chain[index].record, rowWrite{Answers: answers, PlaceRefs: placeRefs}); err != nil {
+		return stepAnswersResult{}, err
+	}
 	overLimit, err := d.refuseAmountAboveLimit(ctx, instanceID, chain[index].record.Questions, answers)
 	if err != nil {
 		return stepAnswersResult{}, err
