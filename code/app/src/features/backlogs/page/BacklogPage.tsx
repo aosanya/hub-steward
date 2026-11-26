@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { openAgencyId } from "../../../shared/wakala/openAgency";
 import { backlogAccessPath } from "../access/paths";
@@ -15,6 +16,7 @@ import { Shell } from "../../../app/Shell";
 import { ChatAboutBacklog } from "../shared/ChatAboutBacklog";
 import { issuesWords } from "../shared/tags";
 import { mcpBacklogPageClient, type BacklogPageClient } from "./api";
+import { ReachTagsSection } from "./ReachTagsSection";
 
 const stepsWords = (count: number) => `Backlog · ${count} ${count === 1 ? "step" : "steps"}`;
 
@@ -24,7 +26,8 @@ export function BacklogPage({ client = mcpBacklogPageClient, manage = mcpBacklog
   const navigate = useNavigate();
   const { words } = useLanguage();
   const { backlogId = "" } = useParams();
-  const loaded = useLoad(() => client.page(backlogId), `backlog-page:${openAgencyId()}:${backlogId}`);
+  const [round, setRound] = useState(0);
+  const loaded = useLoad(() => client.page(backlogId), `backlog-page:${openAgencyId()}:${backlogId}:${round}`);
   const mayManage = useMayManage(manage);
   const back = () => navigate(issuesPath(backlogId));
 
@@ -43,7 +46,14 @@ export function BacklogPage({ client = mcpBacklogPageClient, manage = mcpBacklog
     );
   }
 
-  const { name, steps, noStep, access } = loaded.data;
+  const { name, steps, noStep, access, reach } = loaded.data;
+  const addReachTag = client.addReachTag;
+  const onAdd = addReachTag
+    ? async (tagId: string) => {
+        await addReachTag(backlogId, tagId);
+        setRound((was) => was + 1);
+      }
+    : undefined;
   return (
     <Shell title={name} sub={stepsWords(steps.length)} onBack={back} backLabel={words.backList}>
       <ChatAboutBacklog about={{ kind: "backlog", id: backlogId, name }} />
@@ -55,6 +65,7 @@ export function BacklogPage({ client = mcpBacklogPageClient, manage = mcpBacklog
         ))}
         {noStep > 0 ? <ListRow key="no-step" title="No step" end={issuesWords(noStep)} /> : null}
       </Rows>
+      {reach ? <ReachTagsSection reach={reach} onAdd={onAdd} /> : null}
       {access ? (
         <>
           <SectionHeading>Who has access</SectionHeading>

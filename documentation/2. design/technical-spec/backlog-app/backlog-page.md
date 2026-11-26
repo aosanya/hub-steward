@@ -199,6 +199,8 @@ issues each holds, and, for a person who may manage backlogs, the groups with ac
 page listing the backlogs; the Backlogs screen is that list. Drawn in
 [backlog.html](../../mockups/app/backlogs/backlog.html).
 
+Between the steps and the access, a Reach tags section names the reach tags the backlog carries (ISS-225, D73, T5 and T6 of [task-tags.md](../task-tags.md)). They are not labels: no label chip, label filter or smart backlog rule reads them, and an issue's labels never take them. A backlog that carries none says "This backlog carries no reach tag."; a smart backlog carries none. A person with Can edit is also offered each tag of their assumed group the backlog does not carry yet, as a row with an Add button; a tap adds it with `taskmanager_backlog_tag_add` and the page reads again. Nothing takes a tag off. The page reads the names from the hub, `GET /instances/{id}/backlogs/{backlogID}/reach-tags`, which answers a person who sees the backlog with `tags` (id and name) and, with Can edit, `addable`, the assumed group's tags not carried yet; anyone else gets 404 and the section is left out. Drawn in both phones of the first state of [backlog.html](../../mockups/app/backlogs/backlog.html).
+
 A step may carry a WIP limit (SW549): the most issues it may hold. A move into a step that is at its limit is refused with 409 naming the limit, unless the person has Can edit and asks to override; a limit lowered below the count removes no issue and only refuses new ones. Every issue read carries `entered_step_at` and `days_in_step`.
 
 ## Access to a backlog (SW32, D54)
