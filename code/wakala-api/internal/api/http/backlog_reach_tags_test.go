@@ -8,6 +8,8 @@ import (
 
 	mwanachamataskmanager "github.com/aosanya/mwanachama-backend-taskmanager"
 	taskmodels "github.com/aosanya/mwanachama-backend-taskmanager/models"
+
+	"wakalaserver/internal/agencies"
 )
 
 type namedTagAnswer struct {
@@ -28,6 +30,7 @@ func (w backlogCleanupWalk) backlogTaggedWith(t *testing.T, name string, tags ..
 	}
 	w.board.UseGroupTags(mwanachamataskmanager.GroupTags(func(context.Context, string) ([]string, error) { return ids, nil }))
 	made, err := w.board.CreateBacklogAs(context.Background(), "maker", name, []string{"Open"}, nil)
+	w.board.UseGroupTags(agencies.AssumedGroupTags(w.deps.Registry, w.instance))
 	if err != nil {
 		t.Fatalf("CreateBacklogAs %s: %v", name, err)
 	}

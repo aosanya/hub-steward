@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"testing"
@@ -11,7 +10,7 @@ import (
 
 func askTheCoordinatorByName(t *testing.T, w stepRunWalk, board mwanachamataskmanager.TaskManager) mwanachamataskmanager.RuleRecord {
 	t.Helper()
-	question, err := board.CreateRule(context.Background(), w.subjects["Volunteer"], mwanachamataskmanager.RuleRecord{
+	question, err := board.CreateRule(actingAs(w.people["Volunteer"]), w.subjects["Volunteer"], mwanachamataskmanager.RuleRecord{
 		Kind:       "question",
 		Title:      "Which clinic takes the referral?",
 		TargetRole: "Coordinator",
@@ -28,7 +27,7 @@ func TestTheHolderOfARoleNamedAsTheTargetAnswersTheQuestion(t *testing.T) {
 	board := questionBoard(t, w)
 	question := askTheCoordinatorByName(t, w, board)
 
-	answered, err := board.AnswerQuestionWith(context.Background(), w.subjects["Coordinator"], question.Code, firstOption())
+	answered, err := board.AnswerQuestionWith(actingAs(w.people["Coordinator"]), w.subjects["Coordinator"], question.Code, firstOption())
 	if err != nil {
 		t.Fatalf("the Coordinator answering a question for the role named Coordinator: %v", err)
 	}
@@ -42,7 +41,7 @@ func TestTheRoleNameOnAQuestionDoesNotLetAnotherRoleAnswer(t *testing.T) {
 	board := questionBoard(t, w)
 	question := askTheCoordinatorByName(t, w, board)
 
-	_, err := board.AnswerQuestionWith(context.Background(), w.subjects["Volunteer"], question.Code, firstOption())
+	_, err := board.AnswerQuestionWith(actingAs(w.people["Volunteer"]), w.subjects["Volunteer"], question.Code, firstOption())
 	if !errors.Is(err, mwanachamataskmanager.ErrBacklogForbidden) {
 		t.Fatalf("a volunteer answering a question for the Coordinator = %v, want ErrBacklogForbidden", err)
 	}

@@ -399,8 +399,8 @@ func (r *registry) buildTaskManager(ctx context.Context, id string) (mwanachamat
 	}
 	backfillIssueCodes(ctx, built, id)
 	built.UseGroups(r.assumedGroupsIn(id))
+	built.UseGroupTags(AssumedGroupTags(r, id))
 	built.UseGroupExists(r.groupExistsIn(id))
-	built.UseInstanceOwner(r.ownerIn(id))
 	if r.questionRoleHolds != nil {
 		built.UseRoleHolder(r.questionRoleHolderIn(id))
 	}

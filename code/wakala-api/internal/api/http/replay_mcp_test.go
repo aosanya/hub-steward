@@ -226,6 +226,7 @@ func replayWalk(t *testing.T) consentWalk {
 	t.Helper()
 	cw := newConsentWalk(t)
 	cacheMountedSet(t, cw.instance, mountedSet{modules: map[string]bool{"custody": true, "forms": true, "market": true, "riskmanager": true, "ai": true, "taskmanager": true, "assetmanager": true, "sources": true, "comm": true, "actor": true}})
+	cw.tagGroup(t, cw.ownerAssumesItsFirstGroup(t))
 	return cw
 }
 

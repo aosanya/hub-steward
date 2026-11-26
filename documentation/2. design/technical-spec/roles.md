@@ -156,6 +156,7 @@ All paths are under `code/wakala-api/internal/`.
 | The role keys | `api/http/caller_roles.go` (`callerRoleKeys`, `heldAgencyRoles`) | The set of definition role ids of those seats. `heldAgencyRoles` matches them to the live roles and is what `my-roles`, open steps, send back and step answers read |
 | The role ids and codes of a gate | `api/http/agent_permissions.go` (`callerRoleIDs`, `callerRolePermissionCodes`) | Used by `agentPermissioned`, `heldRolesAllow`, the module list, the studio list and the AI gateway |
 | The step board | `api/http/step_role_board.go` (`requireHeld`) | Reads `callerRoleKeys`. The owner pass of `callerOwnsTheAgency` is unchanged |
+| The task board | `agencies/backlog_access.go` (`assumedGroupsIn`, `AssumedGroupTags`) | The board reads the assumed group's levels and reach tags only; the platform owner has no pass on backlogs (ISS-222, [task tags](task-tags.md)) |
 | The approval limit | `agencies/caller_seats.go` (`AssumedSeatsDirectory`), `api/http/step_approval_limit.go`, `step_approval_refusal.go`, `agencies/approval_limits.go` | The largest limit and the over-limit rule read only the seats of the assumed group |
 | Inspector forms and market agents | `agencies/inspector_forms.go`, `agencies/registry.go` (`seatedAgent`) | Read the seats of the assumed group |
 

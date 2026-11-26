@@ -2,15 +2,20 @@ package agencies
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 
+	"github.com/aosanya/mwanachama-backend-shared/spec"
 	mwanachamataskmanager "github.com/aosanya/mwanachama-backend-taskmanager"
 	taskmodels "github.com/aosanya/mwanachama-backend-taskmanager/models"
 )
 
-const backlogTagCleanupCaller = "backlog-tag-cleanup"
+const (
+	backlogTagCleanupCaller = "backlog-tag-cleanup"
+	backlogAccessSetting    = "backlog_access"
+)
 
 var ErrNoBacklogTagCleanup = errors.New("agencies: this registry cannot run the backlog tag cleanup")
 
@@ -103,6 +108,15 @@ func (r *registry) backlogHolders(ctx context.Context, instanceID string, board 
 			candidates = append(candidates, grant.GroupID)
 		}
 	}
+	seers, err := r.storedSeeGrants(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	for _, grant := range seers {
+		if grant.BacklogID == backlogID && !slices.Contains(candidates, grant.GroupID) {
+			candidates = append(candidates, grant.GroupID)
+		}
+	}
 	holders := []string{}
 	for _, groupID := range candidates {
 		disabled, err := r.groupDisabled(ctx, instanceID, groupID)
@@ -114,6 +128,47 @@ func (r *registry) backlogHolders(ctx context.Context, instanceID string, board 
 		}
 	}
 	return holders, nil
+}
+
+func (r *registry) storedSeeGrants(ctx context.Context, instanceID string) ([]taskmodels.BacklogGrant, error) {
+	s, err := r.boardSpec(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	if _, declared := s.Setting(backlogAccessSetting); !declared {
+		return nil, nil
+	}
+	effective, err := spec.ResolveStored(r.db.WithContext(ctx), s, backlogAccessSetting)
+	if err != nil {
+		return nil, fmt.Errorf("backlog tag cleanup: stored access: %w", err)
+	}
+	raw, err := json.Marshal(effective.Value)
+	if err != nil {
+		return nil, err
+	}
+	var grants []taskmodels.BacklogGrant
+	if err := json.Unmarshal(raw, &grants); err != nil {
+		return nil, fmt.Errorf("backlog tag cleanup: stored access: %w", err)
+	}
+	seers := []taskmodels.BacklogGrant{}
+	for _, grant := range grants {
+		if grant.Level == taskmodels.AccessSee && grant.GroupID != "" {
+			seers = append(seers, grant)
+		}
+	}
+	return seers, nil
+}
+
+func (r *registry) boardSpec(ctx context.Context, instanceID string) (*spec.Spec, error) {
+	inst, err := r.GetInstance(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	s, err := mwanachamataskmanager.SpecForMount(inst.TableSlug, MountBoard)
+	if err != nil {
+		return nil, fmt.Errorf("backlog tag cleanup: spec for instance %s: %w", instanceID, err)
+	}
+	return s, nil
 }
 
 func (r *registry) tagIDsOfGroups(ctx context.Context, instanceID string, groups []string) ([]string, error) {
@@ -162,16 +217,13 @@ func untaggedAfter(plans []BacklogTagPlan) []string {
 type backlogTagWriter struct {
 	board   mwanachamataskmanager.TaskManager
 	carried *[]string
+	holds   *[]string
 }
 
 func (r *registry) backlogTagWriter(ctx context.Context, instanceID string) (backlogTagWriter, []taskmodels.Backlog, error) {
-	inst, err := r.GetInstance(ctx, instanceID)
+	s, err := r.boardSpec(ctx, instanceID)
 	if err != nil {
 		return backlogTagWriter{}, nil, err
-	}
-	s, err := mwanachamataskmanager.SpecForMount(inst.TableSlug, MountBoard)
-	if err != nil {
-		return backlogTagWriter{}, nil, fmt.Errorf("backlog tag cleanup: spec for instance %s: %w", instanceID, err)
 	}
 	stored, err := mwanachamataskmanager.StoredBacklogs(r.db.WithContext(ctx), s)
 	if err != nil {
@@ -181,16 +233,29 @@ func (r *registry) backlogTagWriter(ctx context.Context, instanceID string) (bac
 	if err != nil {
 		return backlogTagWriter{}, nil, err
 	}
-	carried := &[]string{}
-	board.UseInstanceOwner(func(_ context.Context, callerID string) (bool, error) {
-		return callerID == backlogTagCleanupCaller, nil
+	carried, holds := &[]string{}, &[]string{}
+	board.UseGroupTags(func(_ context.Context, callerID string) ([]string, error) {
+		if callerID != backlogTagCleanupCaller {
+			return nil, nil
+		}
+		return *carried, nil
 	})
-	board.UseGroupTags(func(context.Context, string) ([]string, error) { return *carried, nil })
-	return backlogTagWriter{board: board, carried: carried}, stored, nil
+	board.UseGroups(func(_ context.Context, callerID string) ([]string, error) {
+		if callerID != backlogTagCleanupCaller {
+			return nil, nil
+		}
+		return *holds, nil
+	})
+	return backlogTagWriter{board: board, carried: carried, holds: holds}, stored, nil
 }
 
 func (w backlogTagWriter) add(ctx context.Context, plan BacklogTagPlan) error {
-	*w.carried = plan.Added
+	access, err := w.board.ListBacklogAccess(ctx, plan.BacklogID)
+	if err != nil {
+		return fmt.Errorf("backlog tag cleanup: %s: %w", plan.BacklogID, err)
+	}
+	*w.holds = []string{access.OwnerGroup}
+	*w.carried = append(slices.Clone(plan.Added), taskmodels.AllTag)
 	for _, tagID := range plan.Added {
 		if _, err := w.board.AddBacklogTagAs(ctx, backlogTagCleanupCaller, plan.BacklogID, tagID); err != nil {
 			return fmt.Errorf("backlog tag cleanup: %s: %w", plan.BacklogID, err)

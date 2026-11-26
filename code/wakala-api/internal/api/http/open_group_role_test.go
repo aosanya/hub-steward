@@ -59,9 +59,8 @@ func TestOpenGroupRoles_BacklogAccessForAnOpenGroupIsGivenLikeForAnyOther(t *tes
 	if held := w.heldRoles(t, support); len(held) != 0 {
 		t.Fatalf("the open group holds %v after Can see, want no role", held)
 	}
-	got := w.access(t, "backlog", support)
-	if got == nil || got["level"] != "see" || got["no_role"] != nil {
-		t.Fatalf("access entry for the open group = %v, want level see and no word about roles", got)
+	if got := w.access(t, "backlog", support); got != nil {
+		t.Fatalf("access entry for the open group = %v, want none: reach is a tag, not a level", got)
 	}
 	if code := w.list(t, amina); code != http.StatusOK {
 		t.Fatalf("a member who acts as the open group lists tasks: %d, want 200", code)

@@ -36,8 +36,39 @@ func (w groupRoleWalk) rename(t *testing.T, issue string, as *http.Cookie) int {
 	return rec.Code
 }
 
+func (w groupRoleWalk) reachingNoBacklogYet(t *testing.T, group string) {
+	t.Helper()
+	if err := w.deps.Registry.(agencies.Tags).TakeGroupTag(context.Background(), w.instance, group, w.systemTag(t)); err != nil {
+		t.Fatalf("TakeGroupTag all: %v", err)
+	}
+}
+
+func (w groupRoleWalk) reachTagOf(t *testing.T, group string) string {
+	t.Helper()
+	tags := w.deps.Registry.(agencies.Tags)
+	reach := w.tagID(t, "reach-"+group)
+	w.reachingNoBacklogYet(t, group)
+	for _, holder := range []string{group, w.group(t, "Staff")} {
+		if err := tags.GiveGroupTag(context.Background(), w.instance, holder, reach); err != nil {
+			t.Fatalf("GiveGroupTag: %v", err)
+		}
+	}
+	return reach
+}
+
+func (w groupRoleWalk) reach(t *testing.T, backlog, group string) {
+	t.Helper()
+	if rec := w.call(t, "POST", w.tm("/backlogs/"+backlog+"/tags"), map[string]any{"tag": w.reachTagOf(t, group)}, w.owner); rec.Code != http.StatusCreated {
+		t.Fatalf("reach of %s on %s: %d %s", group, backlog, rec.Code, rec.Body.String())
+	}
+}
+
 func (w groupRoleWalk) giveAccess(t *testing.T, backlog, group, level string) {
 	t.Helper()
+	w.reach(t, backlog, group)
+	if level == "see" {
+		return
+	}
 	if rec := w.call(t, "PUT", w.tm("/backlogs/"+backlog+"/access/"+group), map[string]any{"level": level}, w.owner); rec.Code != http.StatusOK {
 		t.Fatalf("give %s on %s: %d %s", level, backlog, rec.Code, rec.Body.String())
 	}
@@ -108,12 +139,8 @@ func TestJourney07_BacklogAccessWalkedThroughTheRoutes(t *testing.T) {
 	}
 
 	w.giveAccess(t, "backlog", support, "see")
-	w.giveAccess(t, "ops", support, "see")
 	if got := w.heldRoles(t, support); len(got) != 0 {
-		t.Fatalf("step 2, Support holds the roles %v after Can see, want none", got)
-	}
-	if rec := w.call(t, "DELETE", w.tm("/backlogs/ops/access/"+support), nil, w.owner); rec.Code != http.StatusOK {
-		t.Fatalf("step 2, take Can see on Ops away again: %d", rec.Code)
+		t.Fatalf("step 2, Support holds the roles %v after reaching a backlog, want none", got)
 	}
 	if got := w.visibleBacklogs(t, amina); !slices.Equal(got, []string{"backlog"}) {
 		t.Fatalf("step 2, backlogs Amina sees: %v, want only the one Support has access to", got)
@@ -161,8 +188,11 @@ func TestJourney07_BacklogAccessWalkedThroughTheRoutes(t *testing.T) {
 			t.Fatalf("step 5, take Support's access to %s away: %d %s", backlog, rec.Code, rec.Body.String())
 		}
 	}
-	if code := w.list(t, kofi); code != http.StatusForbidden {
-		t.Fatalf("step 5, a member of Support after the access is gone: %d, want 403", code)
+	if code := w.list(t, kofi); code != http.StatusOK {
+		t.Fatalf("step 5, a member of Support still reaches by the tag after Can move is gone: %d, want 200", code)
+	}
+	if code := w.rename(t, software, kofi); code != http.StatusForbidden {
+		t.Fatalf("step 5, a member of Support after Can move is gone changes an issue: %d, want 403", code)
 	}
 	if code := w.list(t, amina); code != http.StatusOK {
 		t.Fatalf("step 5, Amina still acts as Contributors: %d, want 200", code)

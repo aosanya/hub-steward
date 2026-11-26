@@ -114,6 +114,7 @@ func TestKeyAssumedGroup_AKeyReachesTheBacklogOfTheGroupItAssumedOnly(t *testing
 	w.giveRole(t, "Support", "Reader")
 	w.giveRole(t, "Dev", "Reader")
 	w.backlogWith(t, "see", "Support")
+	w.reachingNoBacklogYet(t, w.group(t, "Dev"))
 	w.journeyIssue(t, "backlog", "to-do")
 	token := w.keyOf(t, kofi)
 	listBacklogs := func() int {

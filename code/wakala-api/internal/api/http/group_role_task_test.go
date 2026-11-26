@@ -55,7 +55,7 @@ func newGroupRoleWalk(t *testing.T) groupRoleWalk {
 	w.deps.rolePermissionsOverride = func(_ context.Context, roleID string) ([]string, error) {
 		return perms[roleID], nil
 	}
-	return groupRoleWalk{stepRunWalk: w, groups: map[string]string{}}
+	return groupRoleWalk{stepRunWalk: w, groups: map[string]string{"Staff": w.firstGroup(t)}}
 }
 
 func (w groupRoleWalk) directory(t *testing.T) mwanachamaactor.UserManager {
@@ -315,7 +315,7 @@ func (w groupRoleWalk) access(t *testing.T, backlog, group string) map[string]an
 	return nil
 }
 
-func TestBacklogAccess_ACanSeeGroupListsAndACanMoveGroupCreatesAndTakingTheAccessTakesItAway(t *testing.T) {
+func TestBacklogAccess_AReachingGroupListsACanMoveGroupCreatesAndTakingTheAccessLeavesTheReach(t *testing.T) {
 	w := newGroupRoleWalk(t)
 	staff, support := w.group(t, "Staff"), w.group(t, "Support")
 	_, amina := w.resident(t, "Amina", "Support")
@@ -331,8 +331,8 @@ func TestBacklogAccess_ACanSeeGroupListsAndACanMoveGroupCreatesAndTakingTheAcces
 	if held := w.heldRoles(t, support); len(held) != 0 {
 		t.Fatalf("after Can see the group holds the roles %v, want none", held)
 	}
-	if got := w.access(t, "backlog", support); got == nil || got["level"] != "see" || got["no_role"] != nil || got["role_too_small"] != nil || got["roles"] != nil {
-		t.Fatalf("access entry after Can see = %v, want the level and no word about roles", got)
+	if got := w.access(t, "backlog", support); got != nil {
+		t.Fatalf("access entry after reaching = %v, want none: reach is a tag, not a level", got)
 	}
 	if code := w.list(t, amina); code != http.StatusOK {
 		t.Fatalf("after Can see: list %d, want 200", code)
@@ -352,8 +352,11 @@ func TestBacklogAccess_ACanSeeGroupListsAndACanMoveGroupCreatesAndTakingTheAcces
 	if rec := w.call(t, "DELETE", w.tm("/backlogs/backlog/access/"+support), nil, w.owner); rec.Code != http.StatusOK {
 		t.Fatalf("take access: %d %s", rec.Code, rec.Body.String())
 	}
-	if code := w.list(t, amina); code != http.StatusForbidden {
-		t.Fatalf("after the access is taken: %d, want 403", code)
+	if code := w.create(t, amina); code != http.StatusForbidden {
+		t.Fatalf("after Can move is taken: create %d, want 403", code)
+	}
+	if code := w.list(t, amina); code != http.StatusOK {
+		t.Fatalf("after Can move is taken the tag still reaches: list %d, want 200", code)
 	}
 }
 

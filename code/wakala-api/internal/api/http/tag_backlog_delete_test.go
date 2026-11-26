@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	mwanachamataskmanager "github.com/aosanya/mwanachama-backend-taskmanager"
+
+	"wakalaserver/internal/agencies"
 )
 
 func (w reachWalk) backlogCarrying(t *testing.T, name string, tags ...string) {
@@ -20,7 +22,9 @@ func (w reachWalk) backlogCarrying(t *testing.T, name string, tags ...string) {
 		ids = append(ids, w.tagID(t, tag))
 	}
 	board.UseGroupTags(mwanachamataskmanager.GroupTags(func(context.Context, string) ([]string, error) { return ids, nil }))
-	if _, err := board.CreateBacklogAs(ctx, "maker", name, []string{"Open"}, nil); err != nil {
+	_, err = board.CreateBacklogAs(ctx, "maker", name, []string{"Open"}, nil)
+	board.UseGroupTags(agencies.AssumedGroupTags(w.deps.Registry, w.instance))
+	if err != nil {
 		t.Fatalf("CreateBacklogAs %s: %v", name, err)
 	}
 }

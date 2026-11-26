@@ -6,9 +6,13 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
+	"github.com/aosanya/mwanachama-backend-shared/spec"
 	mwanachamataskmanager "github.com/aosanya/mwanachama-backend-taskmanager"
 	taskmodels "github.com/aosanya/mwanachama-backend-taskmanager/models"
+
+	"wakalaserver/internal/agencies"
 )
 
 type backlogTagPlanAnswer struct {
@@ -55,8 +59,36 @@ func (w backlogCleanupWalk) untaggedBacklog(t *testing.T, name string) string {
 
 func (w backlogCleanupWalk) grant(t *testing.T, backlogID, groupID, level string) {
 	t.Helper()
+	if level == "see" {
+		w.storedSeeGrant(t, backlogID, groupID)
+		return
+	}
 	if _, err := w.board.GiveBacklogAccess(context.Background(), backlogID, groupID, level); err != nil {
 		t.Fatalf("GiveBacklogAccess: %v", err)
+	}
+}
+
+func (w backlogCleanupWalk) storedSeeGrant(t *testing.T, backlogID, groupID string) {
+	t.Helper()
+	ctx := context.Background()
+	inst, err := w.deps.Registry.GetInstance(ctx, w.instance)
+	if err != nil {
+		t.Fatalf("GetInstance: %v", err)
+	}
+	s, err := mwanachamataskmanager.SpecForMount(inst.TableSlug, agencies.MountBoard)
+	if err != nil {
+		t.Fatalf("SpecForMount: %v", err)
+	}
+	effective, err := spec.ResolveStored(w.db, s, "backlog_access")
+	if err != nil {
+		t.Fatalf("ResolveStored: %v", err)
+	}
+	raw, _ := json.Marshal(effective.Value)
+	var grants []map[string]string
+	_ = json.Unmarshal(raw, &grants)
+	grants = append(grants, map[string]string{"backlog_id": backlogID, "group_id": groupID, "level": "see"})
+	if _, err := spec.StoreOverride(w.db, s, "backlog_access", grants, "taskmanager", time.Now().UTC().Format(time.RFC3339)); err != nil {
+		t.Fatalf("store a see grant as a hub before reach tags kept it: %v", err)
 	}
 }
 
@@ -115,8 +147,8 @@ func (w backlogCleanupWalk) seedThreeBacklogs(t *testing.T) threeBacklogs {
 		owners:      owners,
 	}
 	w.grant(t, seeded.emeaOnly, emeaGroup, "move")
-	w.grant(t, seeded.emeaAndApac, emeaGroup, "see")
 	w.grant(t, seeded.emeaAndApac, apacGroup, "edit")
+	w.grant(t, seeded.emeaAndApac, emeaGroup, "see")
 	return seeded
 }
 

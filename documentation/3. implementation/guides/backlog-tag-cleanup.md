@@ -6,7 +6,7 @@ The one-off, re-runnable command that gives every backlog that existed before re
 
 | Step | Result | If it ran before |
 |---|---|---|
-| The holders | For each backlog with steps, the groups that hold it today: the Product owner group, which holds every backlog with Can edit, and every group with a grant on it. A group that is gone from the directory or disabled holds nothing (D54) | The same |
+| The holders | For each backlog with steps, the groups that hold it today: the Product owner group, which holds every backlog with Can edit, and every group with a grant on it, a stored Can see grant included. A group that is gone from the directory or disabled holds nothing (D54) | The same |
 | The tags | The tags of those groups, each once | The same |
 | The plan | For each backlog, the tags it carries and the tags of its holders it does not carry yet | The tags it took are carried now, so nothing is missing |
 | The apply | Each missing tag is added through the sibling's add-a-tag call (`AddBacklogTagAs`), the same call an editor uses | Nothing is added |
@@ -36,6 +36,10 @@ Both answer 200 with:
 ## The backup
 
 The `backup` field keeps the backlogs as they were in the report of the apply, which goes in the issue log. It cannot be written back through the sibling, because no save takes a tag off a backlog. To undo an apply, the database is restored, so the database of the Instance is backed up before the apply is called, as for the [test-data cleanup](test-data-cleanup.md). Whether the apply should take that backup itself is hub question Q-33.
+
+## Since the board checks reach (ISS-222)
+
+The hub takes the sibling at v0.9.0, which refuses a new Can see grant and leaves the stored ones out when it reads the access setting. The cleanup therefore reads the stored `backlog_access` setting itself (`storedSeeGrants`) for the Can see grants a hub kept before reach tags. It adds the tags as its own caller, `backlog-tag-cleanup`, which holds the Product owner group of the backlog and reaches it through `all` while it writes, since the owner pass is gone.
 
 ## Running it
 
