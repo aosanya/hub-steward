@@ -146,6 +146,38 @@ describe("the forms she sent", () => {
   });
 });
 
+describe("the steps she sent back and the rows she deleted", () => {
+  const reason = { reason: "The amount is missing", at: "2026-10-22T10:00:00Z" };
+
+  it("shows a step she sent back as sent back, with the reason and its time, and not as Sent", async () => {
+    answering({ agency_list_my_sent_steps: () => ({ items: [sentStep({ row_id: "r2", sent_at: reason.at, sent_back: reason })] }) });
+    expect((await mcpDoneClient.read(null)).items).toEqual([
+      { id: "form-r2-sent-back", workflow: "Form", title: "Group fertilizer order", state: "", endedAt: reason.at, path: "", sentBack: reason },
+    ]);
+  });
+
+  it("keeps the step she sent and the same row she sent back apart", async () => {
+    answering({ agency_list_my_sent_steps: () => ({ items: [sentStep(), sentStep({ sent_back: reason })] }) });
+    const ids = (await mcpDoneClient.read(null)).items.map((item) => item.id);
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it("carries the reason of a row she deleted as its note", async () => {
+    const note = { reason: "Entered twice", at: "2026-10-23T10:00:00Z" };
+    answering({
+      agency_list_my_sent_steps: () => ({ items: [sentStep({ generated: true, row_action: "delete", workflow_name: "Delete a tender", row_id: "r7", sent_at: note.at, note })] }),
+    });
+    const [item] = (await mcpGeneratedDoneClient.read(null)).items;
+    expect([item.state, item.note, item.sentBack]).toEqual(["Deleted", note, undefined]);
+  });
+
+  it("still shows a step she only sent as Sent, with no reason", async () => {
+    answering({ agency_list_my_sent_steps: () => ({ items: [sentStep()] }) });
+    const [item] = (await mcpDoneClient.read(null)).items;
+    expect([item.state, item.sentBack, item.note]).toEqual(["Sent", undefined, undefined]);
+  });
+});
+
 describe("paging", () => {
   const full = (make: (n: number) => unknown) => Array.from({ length: donePageSize }, (_, n) => make(n));
 
