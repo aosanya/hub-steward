@@ -475,6 +475,25 @@ Status of the field cut (ISS-191, D22): the row list, its history and the record
 | Backlog | access | Roles of a group (`agency_group_roles`) | Groups that may see and groups that may move; no roles and no seats (D74) |
 | Task (taskmanager) | `tags` | None | Planned. The assumed group decides which tasks a person sees; designed on ISS-207 before any build (D73) |
 
+### An edit carries the old row over (ISS-193)
+
+An edit is a replacing row, and both edit paths, the generated Edit step (`submitRowStep`, `applyRowAction`) and the direct edit (`addLiveRow` with `Replaces`), reach `writeRow`, which hands a replacing row to `editedWrite` (`row_edit_fields.go`) instead of the add check.
+
+| Case | Answer |
+|---|---|
+| A value sent for a field the role holds `edit.<field>` or `edit.*` for | Changed in the replacing row. An empty value clears it |
+| A non-empty value sent for a field the role holds no edit code for | 400 naming the field; nothing is stored and the old row stays current (Q-10). Sending the old value back is refused too, so a hidden value cannot be tested by guessing |
+| An empty value, or nothing, sent for a field the role cannot edit | Accepted; the old value is carried over |
+| Every field not changed | Carried over from the old row, a field the editor cannot view included (D43). Nothing asks for view: a blind edit is allowed |
+| A place reference | Carried while the field's words stay the same; dropped when the editor changes the words |
+| A detail the agency added to the record | Carried over |
+| A person named in a carried field who has since left | Carried over; only the fields the editor sends are checked against the member list |
+| The row the direct edit answers with | Holds only the fields the role holds view for, so a blind editor never reads a carried value back |
+| A carried value the live record no longer accepts | 400 naming the field, without the value |
+| The old row's tags and reach | Kept by the sibling; a row the assumed group does not reach is refused as not a current row (ISS-186, ISS-189) |
+
+Held: the edit made by a designed form step and send back (the owner's questions 9 and 10).
+
 ### The row takes its tags at the add (ISS-190)
 
 Every path that adds a row asks one function, `tagsOfNewRow` (`row_tag_stamp.go`), for the tags to stamp, and passes them to the sibling's `CreateRecordRow` as `Tags`. The function reads the caller's assumed group with the one role resolver (`AssumedGroupOfCaller`, session or key) and the group's tags with `GroupTags`. The row holds the tag ids, so renaming a tag moves nothing. A group that carries `all` stamps the id of `all` with its other tags.
@@ -578,7 +597,7 @@ The states are the board's on 2026-11-24 (done, review, doing, in-coming). The r
 | ISS-190 | Doing | D27, D32 | A new row takes the tags of the assumed group when it is added |
 | ISS-191 | Review | D22, D67, D71 | The record list and the row list show only the fields the person holds view for, even on their own rows |
 | ISS-192 | In-coming | D31, D44 | An add fills only the fields the role may add, leaves the rest empty, and refuses a required field the role cannot add, naming it |
-| ISS-193 | In-coming | D43 | An edit changes only the fields the role may edit and carries every other field over unchanged |
+| ISS-193 | Review | D43 | An edit changes only the fields the role may edit and carries every other field over unchanged, even one the editor cannot view; built in `row_edit_fields.go` (see An edit carries the old row over) |
 | ISS-194 | Done | D56, D57 | An agent working through a key assumes a group like a person, through the assume-group routes, and the fixed group on a key goes |
 | ISS-195 | Done | D58, D61 | The sibling: a record gets a readable code instead of `RC-n` |
 | ISS-196 | Done | D59 | The sibling: the role brief lists a step under its acting role and under its accountable role |
