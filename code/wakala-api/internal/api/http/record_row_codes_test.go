@@ -77,7 +77,7 @@ func TestAnEditStepAsksTheEditCodeAndNeedsNoView(t *testing.T) {
 	w.bare(t, "Liaison")
 	editor := w.personWith(t, "blind-editor", "Blind editor")
 	named := w.personWith(t, "named-by-the-record", "Liaison")
-	body := map[string]any{"row_id": row.ID, "answers": w.addBody("Road survey, phase 2")["answers"]}
+	body := map[string]any{"row_id": row.ID, "answers": map[string]string{"Client": "Ministry of Works"}}
 
 	if rec := w.send(t, named, "edit", body); rec.Code != http.StatusForbidden {
 		t.Errorf("the role the record names, carrying no edit code, edits: %d %s, want 403", rec.Code, rec.Body.String())

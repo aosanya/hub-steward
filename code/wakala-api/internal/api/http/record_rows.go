@@ -516,17 +516,20 @@ type rowWrite struct {
 
 func (d *Deps) writeRow(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, draftID string, record agencymodels.Record, write rowWrite) (agencymodels.RecordRow, error) {
 	reg := d.Registry
+	sent := write.Answers
 	var tags []string
+	var err error
 	if write.Replaces == "" {
-		var err error
 		if tags, err = d.tagsOfNewRow(ctx, instanceID); err != nil {
 			return agencymodels.RecordRow{}, err
 		}
 		if write, err = d.addableAnswers(ctx, instanceID, m, record, write); err != nil {
 			return agencymodels.RecordRow{}, err
 		}
+	} else if write, err = d.editedWrite(ctx, instanceID, m, record, write); err != nil {
+		return agencymodels.RecordRow{}, err
 	}
-	if msg := namesAStranger(ctx, reg, instanceID, record, write.Answers); msg != "" {
+	if msg := namesAStranger(ctx, reg, instanceID, record, sent); msg != "" {
 		return agencymodels.RecordRow{}, badRowError(msg)
 	}
 	real, err := d.rowRunIsReal(ctx, instanceID, m, record, write.OrderID)
