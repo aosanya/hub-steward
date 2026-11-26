@@ -56,6 +56,7 @@ func NewRouter(d *Deps) http.Handler {
 	registerGroupRoleRoutes(mux, d, auth)
 	registerTagRoutes(mux, d, auth)
 	registerTestDataCleanupRoute(mux, d, auth)
+	registerBacklogTagCleanupRoute(mux, d, auth)
 	registerAssumedGroupRoutes(mux, d, auth)
 	registerDisabledGroupRoutes(mux, d, auth)
 	d.registerJoinRequestsAcrossGroups(mux, d.Registry, auth)

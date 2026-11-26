@@ -255,6 +255,8 @@ Design for all of them is this page. The pattern names no area tag for the sibli
 
 Issue 1 is built in the sibling (ISS-219, branch iss219, not yet tagged): a backlog carries `tags`, `create_backlog` stamps the assumed group's tags of the caller, `add_backlog_tag` adds one, and no save removes one. The hub passes the assumed group's tag ids with `UseGroupTags`.
 
+Issue 6 is built in the hub (ISS-224): `GET` and `POST /instances/{instanceID}/backlog-tag-cleanup`, the owner's dry run and apply. Each backlog with steps takes the tags of the groups that hold it today, the Product owner group and every granted group that is neither gone nor disabled, through the sibling's add-a-tag call; a smart backlog is left out, a backlog whose holders carry no tag is reported as untagged, and a second apply adds nothing. The apply returns the backlogs as stored before it writes; the database backup before it is hub question Q-33. On the working Instances the Product owner group is the only holder of every backlog. See [the backlog tag cleanup](../../3.%20implementation/guides/backlog-tag-cleanup.md).
+
 Order: 1, then 2 and 3 (sibling), the first tag and push with the owner's yes; then 4 and 5 on that tag; then 6 before the check is turned on; then 7 and 8. The hub switches at 4, as D5 of record permissions switches the row check, so 6 must have run before it.
 
 ## Open
