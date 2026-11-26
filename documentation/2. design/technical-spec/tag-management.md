@@ -80,7 +80,7 @@ To be filed after the owner has read this page; none exists yet.
 | Routes to create, rename, delete, list, give and take off a tag, refusing a delete that a group or row still carries | Hub. Built (ISS-187). Tools for the agent are not built |
 | The tag-management permission in the permission catalogue | Sibling and hub. Built (ISS-202): the entry is in the sibling, the guard in the hub |
 | The Tags tab, the tag page and the group's Tags and Roles cards | Console. Not built, and no issue builds it (found by ISS-226) |
-| A read of what carries a tag: its groups, its rows and its backlogs | Hub. Not built: the counts come back only in the refusal of the delete route, so the tag page cannot show them before this read exists (found by ISS-226) |
+| A read of what carries a tag: its groups, its rows and its backlogs | Hub. Built (ISS-275): `GET /instances/{instanceID}/tags?counts=true` gives each tag `groups`, `rows` and `backlogs`, counted by the same rule as the delete refusal and open to whoever may list tags (D89). The console tag page does not read it yet |
 | Rows take the assumed group's tags when added | Hub; with the record-permissions row check of [Record permissions](record-permissions.md) |
 | The group picker at login | ISS-177 |
 | The cleanup that tags existing rows so test data stays reachable | ISS-175 |
@@ -137,6 +137,7 @@ A group administrator is whoever holds the role permission `group.manage` throug
 
 | Thing | Where it is today |
 |---|---|
+| One counting rule (ISS-275) | `agencies.TagCarriers` holds the three counts. `DeleteTag` and `ListCountedTags` both read the row and backlog counters through `carriersOutsideRegistry` and the groups through `withGroupsCarrying`, so the list with `?counts=true` and the refusal cannot disagree |
 | The hook | `agencies.WithTagRowCounter` in `internal/agencies/tags.go` sets `registry.tagRows`. `DeleteTag` calls it through `rowsCarrying`, which answers 0 when no counter is set, and does so before the transaction that counts the groups and deletes |
 | The wiring | `cmd/server/main.go` builds the shared registry and the account router with `apihttp.TagRowCounter` and `apihttp.TagBacklogCounter` |
 | Where rows are listed | The sibling's `ListRecordRows(ctx, draftID, RecordRowFilter{Tags: ...})` reads one draft. `draftsOfEveryPublication` in `record_rows.go` names the draft of every publication; the lineage and owner readers already walk them the same way |

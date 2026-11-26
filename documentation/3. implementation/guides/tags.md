@@ -19,6 +19,7 @@ Both are hub registry tables beside `agency_group_roles`, migrated by `NewRegist
 - Giving a tag to a group a second time changes nothing. A tag of another Instance is refused as not found. The registry does not check that the group exists; the route does.
 - A tag cannot be deleted while a group, a row or a backlog carries it (D53). The refusal is `*agencies.TagInUseError`, which answers `errors.Is(err, agencies.ErrTagInUse)` and carries the group count, the row count and the backlog count; the 409 body of the delete route names all three as `groups`, `rows` and `backlogs`. The row count comes from `agencies.WithTagRowCounter`, which the server plugs in on the shared registry and on the account router (`apihttp.TagRowCounter`, `internal/api/http/tag_row_counter.go`). It walks the draft of every publication of the Instance and counts the rows carrying the tag id through the sibling's `ListRecordRows` with the `Tags` filter, retired and replaced rows included, so current and history rows both count. The count is read before the delete transaction begins; the transaction counts the groups and deletes. The rows live in the sibling's store, so a row added in the instant between the count and the delete is not held back. A registry built without a counter counts no rows.
 - The backlog count comes from `agencies.WithTagBacklogCounter`, plugged in the same two places (`apihttp.TagBacklogCounter`, `internal/api/http/tag_backlog_counter.go`). It reads the Instance's board through `Registry.TaskManager` and counts the backlogs of `ListBacklogs` whose `Tags` hold the tag id, archived backlogs included. It needs the sibling taskmanager at v0.7.0 or later, which holds ISS-219. A registry built without this counter counts no backlogs. Both counts must stay outside the transaction: the first `Registry.TaskManager` or `Registry.AgencyManager` call for an Instance migrates its tables on another connection, and inside the open transaction that migration waits on the transaction's own lock for ever on the memory backend (ISS-223).
+- The counts of the list and of the delete refusal are one rule, `agencies.TagCarriers`: `carriersOutsideRegistry` asks the row and backlog counters and `withGroupsCarrying` counts the groups. `ListCountedTags` runs it for every tag, so a list with counts asks the counters once per tag.
 - Any group may be given `all`, with or without other tags (D48).
 
 ## Routes
@@ -27,10 +28,10 @@ Under `/instances/{instanceID}`, in `internal/api/http/tag_routes.go`.
 
 | Route | Answers |
 |---|---|
-| `GET /tags` | 200 `{"items": [{"id", "instance_id", "name", "system", "created_at"}]}`, `all` first. `?group_id=` lists only the tags of that group |
+| `GET /tags` | 200 `{"items": [{"id", "instance_id", "name", "system", "created_at"}]}`, `all` first. `?group_id=` lists only the tags of that group. `?counts=true` adds `groups`, `rows` and `backlogs` to each tag, the numbers a refused delete would report (ISS-275) |
 | `POST /tags` `{"name"}` | 201 with the tag. 409 when the name is taken, 422 when it is blank |
 | `PUT /tags/{tagID}` `{"name"}` | 200 with the tag and the same id. 404 for an unknown tag, 409 when the name is taken, 422 for `all` |
-| `DELETE /tags/{tagID}` | 200. 409 `{"error", "groups", "rows"}` while the tag is carried, 422 for `all`, 404 for an unknown tag |
+| `DELETE /tags/{tagID}` | 200. 409 `{"error", "groups", "rows", "backlogs"}` while the tag is carried, 422 for `all`, 404 for an unknown tag |
 | `POST /group-tags` `{"group_id", "tag_id"}` | 201. 422 when the group does not exist or is blank, 404 when the tag is not of this Instance |
 | `DELETE /group-tags/{groupID}/{tagID}` | 200, also when the group did not carry the tag |
 

@@ -75,3 +75,11 @@ func (r *Router) GroupTags(ctx context.Context, instanceID, groupID string) ([]a
 	}
 	return kept.GroupTags(ctx, instanceID, groupID)
 }
+
+func (r *Router) ListCountedTags(ctx context.Context, instanceID string) ([]agencies.CountedTag, error) {
+	kept, err := r.tags(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return kept.ListCountedTags(ctx, instanceID)
+}

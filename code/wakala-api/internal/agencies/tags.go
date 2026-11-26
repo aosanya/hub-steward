@@ -24,11 +24,22 @@ var (
 	ErrTagInUse     = errors.New("agencies: the tag is still carried")
 )
 
-type TagInUseError struct {
-	Groups   int
-	Rows     int
-	Backlogs int
+type TagCarriers struct {
+	Groups   int `json:"groups"`
+	Rows     int `json:"rows"`
+	Backlogs int `json:"backlogs"`
 }
+
+func (c TagCarriers) any() bool {
+	return c.Groups > 0 || c.Rows > 0 || c.Backlogs > 0
+}
+
+type CountedTag struct {
+	Tag
+	TagCarriers
+}
+
+type TagInUseError TagCarriers
 
 func (e *TagInUseError) Error() string {
 	return fmt.Sprintf("agencies: the tag is still carried by %d group(s), %d row(s) and %d backlog(s)", e.Groups, e.Rows, e.Backlogs)
@@ -56,6 +67,7 @@ type Tags interface {
 	GiveGroupTag(ctx context.Context, instanceID, groupID, tagID string) error
 	TakeGroupTag(ctx context.Context, instanceID, groupID, tagID string) error
 	GroupTags(ctx context.Context, instanceID, groupID string) ([]Tag, error)
+	ListCountedTags(ctx context.Context, instanceID string) ([]CountedTag, error)
 }
 
 type tagRow struct {
@@ -212,23 +224,61 @@ func (r *registry) DeleteTag(ctx context.Context, instanceID, tagID string) erro
 	if row.System {
 		return ErrSystemTag
 	}
-	rows, err := r.rowsCarrying(ctx, instanceID, row.ID)
-	if err != nil {
-		return err
-	}
-	backlogs, err := r.backlogsCarrying(ctx, instanceID, row.ID)
+	outside, err := r.carriersOutsideRegistry(ctx, instanceID, row.ID)
 	if err != nil {
 		return err
 	}
 	defer r.tenantChanged(instanceID)
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var groups int64
-		if err := tx.Model(&groupTagRow{}).Where("instance_id = ? AND tag_id = ?", instanceID, row.ID).Count(&groups).Error; err != nil {
+		carriers, err := withGroupsCarrying(tx, instanceID, row.ID, outside)
+		if err != nil {
 			return err
 		}
-		if groups > 0 || rows > 0 || backlogs > 0 {
-			return &TagInUseError{Groups: int(groups), Rows: rows, Backlogs: backlogs}
+		if carriers.any() {
+			inUse := TagInUseError(carriers)
+			return &inUse
 		}
 		return tx.Where("instance_id = ? AND id = ?", instanceID, row.ID).Delete(&tagRow{}).Error
 	})
+}
+
+func (r *registry) carriersOutsideRegistry(ctx context.Context, instanceID, tagID string) (TagCarriers, error) {
+	rows, err := r.rowsCarrying(ctx, instanceID, tagID)
+	if err != nil {
+		return TagCarriers{}, err
+	}
+	backlogs, err := r.backlogsCarrying(ctx, instanceID, tagID)
+	if err != nil {
+		return TagCarriers{}, err
+	}
+	return TagCarriers{Rows: rows, Backlogs: backlogs}, nil
+}
+
+func withGroupsCarrying(db *gorm.DB, instanceID, tagID string, carriers TagCarriers) (TagCarriers, error) {
+	var groups int64
+	if err := db.Model(&groupTagRow{}).Where("instance_id = ? AND tag_id = ?", instanceID, tagID).Count(&groups).Error; err != nil {
+		return TagCarriers{}, err
+	}
+	carriers.Groups = int(groups)
+	return carriers, nil
+}
+
+func (r *registry) ListCountedTags(ctx context.Context, instanceID string) ([]CountedTag, error) {
+	tags, err := r.ListTags(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]CountedTag, 0, len(tags))
+	for _, tag := range tags {
+		outside, err := r.carriersOutsideRegistry(ctx, instanceID, tag.ID)
+		if err != nil {
+			return nil, err
+		}
+		carriers, err := withGroupsCarrying(r.db.WithContext(ctx), instanceID, tag.ID, outside)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, CountedTag{Tag: tag, TagCarriers: carriers})
+	}
+	return out, nil
 }

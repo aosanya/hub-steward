@@ -40,11 +40,13 @@ type groupTagLink struct {
 	TagID      string `json:"tag_id"`
 }
 
+type countedTagList struct {
+	Items []agencies.CountedTag `json:"items"`
+}
+
 type tagInUseBody struct {
-	Error    string `json:"error"`
-	Groups   int    `json:"groups"`
-	Rows     int    `json:"rows"`
-	Backlogs int    `json:"backlogs"`
+	Error string `json:"error"`
+	agencies.TagCarriers
 }
 
 func registerTagRoutes(mux *http.ServeMux, d *Deps, auth callers) {
@@ -136,7 +138,7 @@ func tagStatus(err error) int {
 func writeTagErr(w http.ResponseWriter, err error) {
 	var inUse *agencies.TagInUseError
 	if errors.As(err, &inUse) {
-		writeJSON(w, http.StatusConflict, tagInUseBody{Error: "the tag was not deleted: it is still carried", Groups: inUse.Groups, Rows: inUse.Rows, Backlogs: inUse.Backlogs})
+		writeJSON(w, http.StatusConflict, tagInUseBody{Error: "the tag was not deleted: it is still carried", TagCarriers: agencies.TagCarriers(*inUse)})
 		return
 	}
 	status := tagStatus(err)
@@ -152,6 +154,15 @@ func (d *Deps) listTagsRoute(w http.ResponseWriter, r *http.Request) {
 	kept, err := d.tagsAsGroupAdministrator(r.Context(), instanceID, listTagsAction)
 	if err != nil {
 		writeTagErr(w, err)
+		return
+	}
+	if r.URL.Query().Get("counts") == "true" {
+		counted, err := kept.ListCountedTags(r.Context(), instanceID)
+		if err != nil {
+			writeTagErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, countedTagList{Items: counted})
 		return
 	}
 	var tags []agencies.Tag
