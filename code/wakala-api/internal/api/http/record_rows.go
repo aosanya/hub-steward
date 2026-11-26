@@ -511,11 +511,12 @@ func (d *Deps) addLiveRow(ctx context.Context, instanceID, recordCode string, re
 }
 
 type rowWrite struct {
-	Answers   map[string]string
-	PlaceRefs map[string]string
-	OrderID   string
-	Replaces  string
-	SendKey   string
+	Answers       map[string]string
+	PlaceRefs     map[string]string
+	OrderID       string
+	Replaces      string
+	SendKey       string
+	BySubjectRule bool
 }
 
 func (d *Deps) writeRow(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, draftID string, record agencymodels.Record, write rowWrite) (agencymodels.RecordRow, error) {
@@ -530,8 +531,10 @@ func (d *Deps) writeRow(ctx context.Context, instanceID string, m mwanachamaagen
 		if write, err = d.addableAnswers(ctx, instanceID, m, record, write); err != nil {
 			return agencymodels.RecordRow{}, err
 		}
-	} else if write, err = d.editedWrite(ctx, instanceID, m, record, write); err != nil {
-		return agencymodels.RecordRow{}, err
+	} else if !write.BySubjectRule {
+		if write, err = d.editedWrite(ctx, instanceID, m, record, write); err != nil {
+			return agencymodels.RecordRow{}, err
+		}
 	}
 	if msg := namesAStranger(ctx, reg, instanceID, record, sent); msg != "" {
 		return agencymodels.RecordRow{}, badRowError(msg)

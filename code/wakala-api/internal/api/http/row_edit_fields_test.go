@@ -69,7 +69,7 @@ func (w reachWalk) seedAnswered(t *testing.T, ctx context.Context, row agencymod
 	return stored
 }
 
-func (w reachWalk) seedTender(t *testing.T, tags ...string) agencymodels.RecordRow {
+func (w reachWalk) seedEveryAnswer(t *testing.T, tags ...string) agencymodels.RecordRow {
 	t.Helper()
 	return w.seedAnswered(t, context.Background(), agencymodels.RecordRow{Answers: everyTenderAnswer()}, tags...)
 }
@@ -180,7 +180,7 @@ func TestAnEditChangesTheFieldItMayEditAndCarriesEveryOtherFieldOverWithoutViewi
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			wantSaved(t, path.name, path.edit(w, t, editor, old, map[string]string{"Outcome": "Won"}))
 
@@ -196,7 +196,7 @@ func TestAnEditWithEveryCodeChangesAnyFieldAndClearsOneSentEmpty(t *testing.T) {
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Bid manager", "edit.*")
 			editor := path.editor(t, w, "Bid manager")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			wantSaved(t, path.name, path.edit(w, t, editor, old, changes))
 
@@ -213,7 +213,7 @@ func TestAnEditCarriesARequiredFieldTheRoleCannotEdit(t *testing.T) {
 			w := newEditWalkAsking(t, questions)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			wantSaved(t, path.name, path.edit(w, t, editor, old, map[string]string{"Outcome": "Won"}))
 
@@ -228,7 +228,7 @@ func TestAnEditSendingAFieldTheRoleCannotEditIsRefusedNamingItAndStoresNothing(t
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome", "view.*")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			rec := path.edit(w, t, editor, old, map[string]string{"Outcome": "Won", "Estimated value": "1"})
 
@@ -244,7 +244,7 @@ func TestAnEditEchoingTheOldValueOfAFieldTheRoleCannotEditIsRefused(t *testing.T
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			rec := path.edit(w, t, editor, old, map[string]string{"Outcome": "Won", "Issuer": everyTenderAnswer()["Issuer"]})
 
@@ -258,7 +258,7 @@ func TestADirectEditNamingAFieldTheRoleCannotEditByItsCodeOrKeyIsRefused(t *test
 	w := newEditWalk(t)
 	w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 	w.ownerSeatedAs(t, "Outcome clerk")
-	old := w.seedTender(t, "emea")
+	old := w.seedEveryAnswer(t, "emea")
 	_, record := w.liveNow(t)
 	value := record.Questions[2]
 
@@ -276,7 +276,7 @@ func TestAnEditWithAnEmptyValueForAFieldTheRoleCannotEditKeepsTheOldValue(t *tes
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			wantSaved(t, path.name, path.edit(w, t, editor, old, map[string]string{"Outcome": "Won", "Estimated value": ""}))
 
@@ -291,7 +291,7 @@ func TestAnEditKeepsTheOldRowsTagsAndLeavesOtherRowsAlone(t *testing.T) {
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "emea", "apac")
+			old := w.seedEveryAnswer(t, "emea", "apac")
 			other := w.seedAnswered(t, context.Background(), agencymodels.RecordRow{Answers: map[string]string{"Issuer": "Another", "Outcome": "Open"}}, "emea")
 
 			wantSaved(t, path.name, path.edit(w, t, editor, old, map[string]string{"Outcome": "Won"}))
@@ -315,7 +315,7 @@ func TestAnEditOfARowTheEditorDoesNotReachStoresNothing(t *testing.T) {
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 			editor := path.editor(t, w, "Outcome clerk")
-			old := w.seedTender(t, "apac")
+			old := w.seedEveryAnswer(t, "apac")
 
 			rec := path.edit(w, t, editor, old, map[string]string{"Outcome": "Won"})
 
@@ -339,7 +339,7 @@ func TestADirectEditReturnsOnlyTheFieldsTheEditorMayView(t *testing.T) {
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Editor", c.codes...)
 			w.ownerSeatedAs(t, "Editor")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 
 			rec := w.directEdit(t, w.owner, old, map[string]string{"Outcome": "Won"})
 
@@ -377,7 +377,7 @@ func TestACarriedValueTheRecordNoLongerAcceptsRefusesTheEditWithoutShowingIt(t *
 				w := newEditWalk(t)
 				w.roleCarrying(t, "Outcome clerk", "edit.outcome")
 				editor := path.editor(t, w, "Outcome clerk")
-				old := w.seedTender(t, "emea")
+				old := w.seedEveryAnswer(t, "emea")
 				w.nowAsksANumberFor(t, 2)
 
 				rec := path.edit(w, t, editor, old, answers)
@@ -398,7 +398,7 @@ func TestARefusedValueTheEditorSentIsStillExplained(t *testing.T) {
 			w := newEditWalk(t)
 			w.roleCarrying(t, "Estimator", "edit.estimated_value", "edit.outcome")
 			editor := path.editor(t, w, "Estimator")
-			old := w.seedTender(t, "emea")
+			old := w.seedEveryAnswer(t, "emea")
 			w.nowAsksANumberFor(t, 2)
 
 			rec := path.edit(w, t, editor, old, map[string]string{"Estimated value": "a lot"})

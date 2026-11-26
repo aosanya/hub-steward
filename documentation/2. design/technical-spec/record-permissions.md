@@ -492,6 +492,8 @@ An edit is a replacing row, and both edit paths, the generated Edit step (`submi
 | A carried value the live record no longer accepts | 400 naming the field, without the value |
 | The old row's tags and reach | Kept by the sibling; a row the assumed group does not reach is refused as not a current row (ISS-186, ISS-189) |
 
+A sent step whose `sets_subject` rule holds replaces its run's subject row through the same `writeRow`, marked `BySubjectRule`: the workflow's rule sets the field, not the person, so no edit code is asked and the row it sends is already the whole current row (ISS-67).
+
 Held: the edit made by a designed form step and send back (the owner's questions 9 and 10).
 
 ### The row takes its tags at the add (ISS-190)

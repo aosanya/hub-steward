@@ -120,7 +120,7 @@ func (d *Deps) applySubjectChange(ctx context.Context, instanceID string, m mwan
 		return "", nil
 	}
 	replacing, err := d.writeRow(ctx, instanceID, m, draftID, change.record, rowWrite{
-		Answers: change.answers, PlaceRefs: change.row.PlaceRefs, Replaces: change.row.ID,
+		Answers: change.answers, PlaceRefs: change.row.PlaceRefs, Replaces: change.row.ID, BySubjectRule: true,
 	})
 	return replacing.ID, err
 }
