@@ -40,6 +40,21 @@ func (c rowCodes) allow(record agencymodels.Record, action, field string) bool {
 	})
 }
 
+func (c rowCodes) mayChange(record agencymodels.Record, before, after map[string]string) bool {
+	if c[mwanachamaagency.RecordPermissionCode(record.Code, agencymodels.RowActionEdit, mwanachamaagency.RecordFieldStar)] {
+		return true
+	}
+	for _, q := range record.Questions {
+		if answerOf(before, q) == answerOf(after, q) {
+			continue
+		}
+		if q.Code == "" || !c[mwanachamaagency.RecordPermissionCode(record.Code, agencymodels.RowActionEdit, q.Code)] {
+			return false
+		}
+	}
+	return true
+}
+
 func (d *Deps) callerMayDoRow(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, record agencymodels.Record, action, field string, row *agencymodels.RecordRow) bool {
 	codes, err := d.callerRowCodes(ctx, instanceID, m)
 	if err != nil || !codes.allow(record, action, field) {

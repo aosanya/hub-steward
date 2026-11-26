@@ -30,12 +30,13 @@ var designerRowTools = map[string]string{
 }
 
 type designerRowCall struct {
-	DraftID    string   `json:"draft_id"`
-	RecordID   string   `json:"record_id"`
-	RecordCode string   `json:"record_code"`
-	RowID      string   `json:"row_id"`
-	Replaces   string   `json:"replaces"`
-	Tags       []string `json:"tags"`
+	DraftID    string            `json:"draft_id"`
+	RecordID   string            `json:"record_id"`
+	RecordCode string            `json:"record_code"`
+	RowID      string            `json:"row_id"`
+	Replaces   string            `json:"replaces"`
+	Tags       []string          `json:"tags"`
+	Answers    map[string]string `json:"answers"`
 }
 
 func isDesignerRowAction(action string) bool {
@@ -98,7 +99,7 @@ func (d *Deps) designerCreateVerdict(ctx context.Context, m mwanachamaagency.Age
 	if call.Replaces != "" {
 		needs = agencymodels.RowActionEdit
 		row, found, err := designerRowOf(ctx, m, designerRowCall{DraftID: call.DraftID, RowID: call.Replaces})
-		if err != nil || !found || !reach.reaches(row) {
+		if err != nil || !found || !reach.reaches(row) || !codes.mayChange(record, row.Answers, call.Answers) {
 			return errRowForbidden
 		}
 	}

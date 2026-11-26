@@ -47,17 +47,7 @@ func (d *Deps) callerRolesWithCodes(ctx context.Context, instanceID string, m mw
 }
 
 func (d *Deps) rowRoleOf(ctx context.Context, instanceID string, m mwanachamaagency.AgencyManager, draftID string, record agencymodels.Record, action string) (string, error) {
-	var candidates []roleWithCodes
-	if callerIsPlatformOwner(ctx, d.Registry, instanceID) {
-		roles, err := m.ListRoles(ctx, draftID, mwanachamaagency.RoleFilter{})
-		if err != nil {
-			return "", err
-		}
-		candidates = d.rolesWithCodes(ctx, instanceID, roles)
-	} else {
-		candidates = d.callerRolesWithCodes(ctx, instanceID, m)
-	}
-	for _, candidate := range candidates {
+	for _, candidate := range d.callerRolesWithCodes(ctx, instanceID, m) {
 		if carriesRowAction(candidate.permissions, record, action) {
 			return candidate.role.ID, nil
 		}
