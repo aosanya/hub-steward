@@ -187,6 +187,14 @@ const holds = (answer: string, condition: Condition) => {
 
 const servedOf = (record: RecordFact) => ({ key: record.key ?? record.code, code: record.code, name: record.name, can_add_rows: record.canAdd, workflow_id: record.workflowId, questions: record.questions ?? [] });
 
+const picksAPerson = (question: QuestionFact) => typeof question !== "string" && question.options_from === "members";
+
+const peopleNamedIn = (record: RecordFact, rows: NonNullable<RecordFact["rows"]>, people: NonNullable<Setup["people"]>) => {
+  const prompts = (record.questions ?? []).filter(picksAPerson).map((question) => (typeof question === "string" ? question : question.prompt));
+  const picked = rows.flatMap((row) => prompts.map((prompt) => row.answers[prompt] ?? "")).filter((id) => id !== "");
+  return Object.fromEntries(picked.map((id) => [id, people.find((person) => person.id === id)?.display_name ?? "Unnamed person"]));
+};
+
 export const hubOf = (setup: Setup = {}) => {
   return vi.spyOn(mcp, "callTool").mockImplementation(async (_agency, tool, args) => {
     if (tool === homeTool) {
@@ -204,12 +212,9 @@ export const hubOf = (setup: Setup = {}) => {
       const { record_code: code, where = [], order_id: orderId } = (args ?? {}) as { record_code?: string; where?: Condition[]; order_id?: string };
       const record = (setup.records ?? []).find((one) => (one.key ?? one.code) === code || one.code === code);
       const rows = (record?.rows ?? []).filter((row) => (!orderId || row.order_id === orderId) && where.every((condition) => holds(row.answers[condition.question] ?? "", condition)));
-      return { items: record ? rows.map((row) => rowServed(servedOf(record), row)) : [] };
+      return { items: record ? rows.map((row) => rowServed(servedOf(record), row)) : [], people: record ? peopleNamedIn(record, rows, setup.people ?? []) : {} };
     }
-    if (tool === "actor_get_actors") {
-      const { id = [] } = (args ?? {}) as { id?: string[] };
-      return { items: (setup.people ?? []).filter((person) => id.includes(person.id)) };
-    }
+    if (tool === "actor_get_actors") throw new Error("agencies: instance not found");
     return { items: [] };
   });
 };

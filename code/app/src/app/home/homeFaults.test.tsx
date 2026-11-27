@@ -85,4 +85,20 @@ describe("a member-pick answer on a row's facts", () => {
     await waitFor(() => expect(screen.getByText("Unnamed person")).toBeInTheDocument());
     expect(screen.queryByText(lead)).not.toBeInTheDocument();
   });
+
+  it("names the person on the list line, never the account id", async () => {
+    showAt(recordPathOf(agencyId, "projects", "RC-4"), setup());
+    expect(await screen.findByText("Kisumu County · Corisande Whitlock")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(lead);
+  });
+
+  it("names the person in the wide table and the picked row's facts, never the account id", async () => {
+    setWide(true);
+    const user = userEvent.setup();
+    showAt(recordPathOf(agencyId, "projects", "RC-4"), setup());
+    expect(await screen.findByRole("cell", { name: "Corisande Whitlock" })).toBeInTheDocument();
+    await user.click(screen.getByText("Alpha"));
+    await waitFor(() => expect(screen.getAllByText("Corisande Whitlock")).toHaveLength(2));
+    expect(document.body.textContent).not.toContain(lead);
+  });
 });
