@@ -66,5 +66,30 @@ func (d *Deps) rowRoleOfWrite(ctx context.Context, instanceID string, m mwanacha
 	if !found {
 		return "", errRowForbidden
 	}
-	return replaced.RoleID, nil
+	return sameRoleInDraft(ctx, m, draftID, replaced.RoleID)
+}
+
+func sameRoleInDraft(ctx context.Context, m mwanachamaagency.AgencyManager, draftID, roleID string) (string, error) {
+	roles, err := m.ListRoles(ctx, draftID, mwanachamaagency.RoleFilter{})
+	if err != nil {
+		return "", err
+	}
+	if slices.ContainsFunc(roles, func(r agencymodels.Role) bool { return r.ID == roleID && !r.Deleted }) {
+		return roleID, nil
+	}
+	earlier, err := m.GetRole(ctx, roleID)
+	if err != nil {
+		return roleID, nil
+	}
+	if at := slices.IndexFunc(roles, func(r agencymodels.Role) bool { return !r.Deleted && sameRole(earlier, r) }); at >= 0 {
+		return roles[at].ID, nil
+	}
+	return roleID, nil
+}
+
+func sameRole(earlier, live agencymodels.Role) bool {
+	if earlier.Code != "" && live.Code != "" {
+		return earlier.Code == live.Code
+	}
+	return earlier.Name != "" && strings.EqualFold(earlier.Name, live.Name)
 }

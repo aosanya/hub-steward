@@ -45,6 +45,7 @@ How Hub Steward runs an agency on Mwanachama, with the Siaya computer lab as the
 |  | [The assumed group of a login session](assumed-group-session.md) | Where the group a person acts as is kept, who may assume which group, the three routes and how a choice ends |
 |  | [Backlog access](backlog-access.md) | Who reads a backlog access level today, the check that reads the assumed group and no role, and the five tests ISS-188 skipped |
 |  | [Who may answer a question](question-answering.md) | The role a question names, how the hub and the app both decide who holds it, and why the group a person works in does not matter |
+|  | [Role ids across a republish](role-ids-across-a-republish.md) | A republish gives every role a new id: how the hub finds the live role by code for each path that kept an old id, starting with editing a row made before the republish |
 |  | [Creation journey](creation-journey.md) | How one agency gets made: the cast of roles and the stages |
 |  | [Issue pattern](issue-pattern.md) | How a Sprint 1 issue is written: title, tags, description, the four todos, and the wording the conversion issues share |
 
