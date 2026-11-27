@@ -1,7 +1,8 @@
 import { taskTools } from "../backlogs";
 import { carriedChatAbout, chatAboutWords, type ChatAbout } from "../../app/chatAbout";
 import { callTool, listTools, type ToolInfo } from "../../shared/wakala/mcp";
-import { cancelledResult, moveTool, createTool, rulesTool, resolveMove, unconfirmedResult, writeNames, writeProblem, type Confirm } from "./confirm";
+import { cancelledResult, moveTool, createTool, rulesTool, resolveMove, submitTool, unconfirmedResult, writeNames, writeProblem, type Confirm, type Write } from "./confirm";
+import { agencyPromptOf, agencyStepWords, agencyToolNames, agencyWriteNames, answersOf, formTool, formToolSpec, inAgency, missingRequired, notOpenSentence, runAgencyTool, shownProperties, stepNamed, stepsOpenNow, unknownQuestion, type FormOffer } from "./agencyReads";
 import { backlogDraftsFor, showNamedBacklog } from "./namedBacklog";
 import { promptFor, readNamesFor, readsWordsFor, scopeKeysFor, scopedArgs, stepWordsFor } from "./aboutSubjects";
 import { askedCountFirst, draftOf, pendingTool, readTool, type ResultDraft, type ResultList } from "./results";
@@ -9,7 +10,7 @@ import { backlogByNameRule, blockedIsATagRule, lookUpBeforeMoveRule, manyMatches
 
 export type Turn = { role: "user" | "assistant"; content: string; lists?: ResultList[] };
 
-export type Answer = { text: string; lists: ResultDraft[] };
+export type Answer = { text: string; lists: ResultDraft[]; forms?: FormOffer[] };
 
 export type AssistantClient = {
   model: () => Promise<string>;
@@ -50,6 +51,7 @@ export const stepWords: Record<string, string> = {
   [moveTool]: "Moving an issue",
   [createTool]: "Creating a backlog",
   [rulesTool]: "Changing the rules",
+  ...agencyStepWords,
 };
 
 export const noAnswerSentence = "The assistant sent no answer.";
@@ -97,7 +99,7 @@ const callsOf = (raw: unknown): Call[] =>
 
 const specOf = (tool: ToolInfo, about: ChatAbout | null) => {
   const schema = tool.inputSchema;
-  const properties = Object.fromEntries(Object.entries(isObject(schema.properties) ? schema.properties : {}).filter(([key]) => key !== "instance_id"));
+  const properties = shownProperties(tool.name, Object.fromEntries(Object.entries(isObject(schema.properties) ? schema.properties : {}).filter(([key]) => key !== "instance_id")));
   const required = Array.isArray(schema.required) ? schema.required.filter((key) => key !== "instance_id") : [];
   const hidden = scopeKeysFor(about, tool.name);
   const scoped = { properties: Object.fromEntries(Object.entries(properties).filter(([key]) => !hidden.includes(key))), required: required.filter((key) => !hidden.includes(String(key))) };
@@ -106,8 +108,13 @@ const specOf = (tool: ToolInfo, about: ChatAbout | null) => {
 
 const offeredOf = async (names: string[], about: ChatAbout | null) => {
   const all = await listTools();
-  return names.flatMap((name) => all.filter((tool) => tool.name === name).map((tool) => specOf(tool, about)));
+  const agency = about === null && inAgency(all);
+  const wanted = agency ? [...names, ...agencyOfferedFrom(all)] : names;
+  const specs = wanted.flatMap((name) => all.filter((tool) => tool.name === name).map((tool) => specOf(tool, about)));
+  return { specs: agency ? [...specs, formToolSpec] : specs, agency };
 };
+
+const agencyOfferedFrom = (all: ToolInfo[]) => all.map((tool) => tool.name).filter((name) => agencyToolNames.includes(name) && name !== formTool);
 
 const resultText = (result: unknown) => {
   const raw = JSON.stringify(result ?? {});
@@ -124,9 +131,29 @@ const readIssue = async (id: string) => {
   return isObject(raw) && text(raw.id) !== "" ? { id: text(raw.id), title: text(raw.title) || text(raw.task_name) } : undefined;
 };
 
+const isWrite = (name: string) => writeNames.includes(name) || agencyWriteNames.includes(name);
+
+const sendReady = async (args: Record<string, unknown>): Promise<{ problem: string; write: Write }> => {
+  const answers = answersOf(args.answers);
+  const step = stepNamed(await stepsOpenNow(), text(args.step_id), text(args.order_id));
+  const write = (heading: string): Write => ({ tool: submitTool, heading, arguments: { ...args, answers, send_key: crypto.randomUUID() } });
+  if (!step) return { problem: notOpenSentence, write: write("") };
+  const stranger = unknownQuestion(step, answers);
+  if (stranger !== "") return { problem: stranger, write: write("") };
+  const missing = missingRequired(step, answers);
+  if (missing.length > 0) return { problem: `The form needs an answer to: ${missing.join("; ")}. Ask the person for it.`, write: write("") };
+  return { problem: "", write: write(step.formName || step.title) };
+};
+
 const refusalOf = async (call: Call, seen: ResultDraft[], said: string, confirm?: Confirm): Promise<string | null> => {
-  if (!writeNames.includes(call.name)) return null;
+  if (!isWrite(call.name)) return null;
   if (!confirm) return unconfirmedResult;
+  if (call.name === submitTool) {
+    const ready = await sendReady(call.arguments);
+    if (ready.problem !== "") return `${ready.problem} Nothing was done.`;
+    call.arguments = ready.write.arguments;
+    return (await confirm(ready.write, seen)) ? null : cancelledResult;
+  }
   const problem = writeProblem({ tool: call.name, arguments: call.arguments });
   if (problem !== "") return `${problem} Nothing was done.`;
   const resolved = await resolveMove({ tool: call.name, arguments: call.arguments }, seen, findIssues, readIssue, said);
@@ -144,16 +171,21 @@ export async function askAssistant(accountId: string, turns: Turn[], onStep: (wo
   }
   const about = carriedChatAbout();
   const residentNames = readNamesFor(about);
-  const tools = await offeredOf(about ? residentNames : offeredNames, about);
-  const prompt = about ? promptFor(about) : promptFrom(await triagerDescription(), systemPrompt);
+  const offered = await offeredOf(about ? residentNames : offeredNames, about);
+  const tools = offered.specs;
+  const agencyNames = offered.agency ? agencyToolNames : [];
+  const basePrompt = about ? promptFor(about) : promptFrom(await triagerDescription(), systemPrompt);
+  const prompt = offered.agency ? agencyPromptOf(basePrompt) : basePrompt;
   const context: Wire[] = about ? [{ role: "system", content: `${chatAboutWords(about)} ${readsWordsFor(about)}` }] : [];
   const messages: Wire[] = [{ role: "system", content: prompt }, ...context, ...turns.map(({ role, content }) => ({ role, content }))];
   const found: ResultDraft[] = [];
+  const forms: FormOffer[] = [];
   const lastUserWords = [...turns].reverse().find((turn) => turn.role === "user")?.content ?? "";
   let wrote = false;
   let askedAgain = false;
   let readFailed = false;
   const lists = () => (wrote ? [] : askedCountFirst(found, lastUserWords));
+  const answerOf = (words: string): Answer => ({ text: words, lists: lists(), ...(forms.length > 0 ? { forms } : {}) });
   for (let round = 0; round < maxRounds; round++) {
     const args: Record<string, unknown> = { accountID: accountId, messages: [...messages], max_tokens: replyTokens };
     if (tools.length > 0) args.tools = tools;
@@ -167,23 +199,30 @@ export async function askAssistant(accountId: string, turns: Turn[], onStep: (wo
         continue;
       }
       if (content === "") throw new Error(noAnswerSentence);
-      return { text: readFailed ? `${content}\n\n${couldNotReadSentence}` : content, lists: lists() };
+      return answerOf(readFailed ? `${content}\n\n${couldNotReadSentence}` : content);
     }
     messages.push({ role: "assistant", content, tool_calls: calls });
     for (const call of calls) {
-      const allowed = offeredNames.includes(call.name) || residentNames.includes(call.name);
+      const allowed = offeredNames.includes(call.name) || residentNames.includes(call.name) || agencyNames.includes(call.name);
       let result = "That tool is not available.";
       const refusal = allowed ? await refusalOf(call, found, lastUserWords, confirm) : null;
       if (allowed && refusal === null) {
         onStep(stepWords[call.name] ?? stepWordsFor(about)[call.name] ?? "Looking it up");
         try {
-          const read = await callTool("", call.name, scopedArgs(about, call.name, call.arguments));
-          const drafts = call.name === taskTools.backlogs ? backlogDraftsFor(lastUserWords, read) : [draftOf(call.name, call.arguments, read)].flatMap((one) => (one ? [one] : []));
-          found.push(...drafts);
-          result = resultText(read);
-          if (writeNames.includes(call.name)) wrote = true;
+          const agency = await runAgencyTool(call.name, call.arguments);
+          if (agency) {
+            found.push(...agency.drafts);
+            forms.push(...agency.forms);
+            result = typeof agency.result === "string" ? agency.result : resultText(agency.result);
+          } else {
+            const read = await callTool("", call.name, scopedArgs(about, call.name, call.arguments));
+            const drafts = call.name === taskTools.backlogs ? backlogDraftsFor(lastUserWords, read) : [draftOf(call.name, call.arguments, read)].flatMap((one) => (one ? [one] : []));
+            found.push(...drafts);
+            result = resultText(read);
+            if (isWrite(call.name)) wrote = true;
+          }
         } catch (failure) {
-          if (writeNames.includes(call.name)) throw failure;
+          if (isWrite(call.name)) throw failure;
           readFailed = true;
           result = `The call failed: ${failure instanceof Error ? failure.message : "unknown"}`;
         }
@@ -192,7 +231,7 @@ export async function askAssistant(accountId: string, turns: Turn[], onStep: (wo
       messages.push({ role: "tool", tool_call_id: call.id, content: result });
     }
   }
-  return { text: tooManyRoundsSentence, lists: lists() };
+  return answerOf(tooManyRoundsSentence);
 }
 
 export const usageTool = "ai_get_my_assistant_usage";

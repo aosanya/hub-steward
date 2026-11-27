@@ -8,9 +8,11 @@ export const createTool = "taskmanager_backlog_create";
 
 export const rulesTool = "taskmanager_backlog_rules_set";
 
+export const submitTool = "agency_submit_step_answers";
+
 export const writeNames = [moveTool, createTool, rulesTool];
 
-export type Write = { tool: string; arguments: Record<string, unknown> };
+export type Write = { tool: string; arguments: Record<string, unknown>; heading?: string };
 
 export type Names = { issue?: string; backlog?: string; step?: string };
 
@@ -24,6 +26,7 @@ export const confirmWords: Record<string, string> = {
   [moveTool]: "Move",
   [createTool]: "Create",
   [rulesTool]: "Change the rules",
+  [submitTool]: "Send",
 };
 
 export const cancelledResult = "The person cancelled. Nothing was done.";
@@ -51,7 +54,10 @@ const ruleLines = (raw: unknown): string[] => {
   return match !== "" && lines.length > 1 ? [`Match ${match} of:`, ...lines] : lines;
 };
 
-export const writeLines = ({ tool, arguments: args }: Write, names: Names = {}): string[] => {
+const answerLines = (raw: unknown): string[] => (isObject(raw) ? Object.entries(raw).map(([prompt, answer]) => `${prompt}: ${text(answer)}`) : []);
+
+export const writeLines = ({ tool, arguments: args, heading }: Write, names: Names = {}): string[] => {
+  if (tool === submitTool) return [`Send "${heading ?? `step ${text(args.step_id)}`}"`, ...answerLines(args.answers)];
   if (tool === moveTool) return [`Move ${names.issue ? `"${names.issue}"` : `issue ${text(args.taskID)}`} to step ${names.step ?? text(args.step)} of ${names.backlog ?? `backlog ${text(args.backlog)}`}`];
   if (tool === createTool) {
     const steps = Array.isArray(args.steps) ? args.steps.map((step) => text(isObject(step) ? step.name : step)).filter(Boolean) : [];

@@ -1,9 +1,13 @@
 import { issueOf, itemsOf, taskTools, type Backlog, type Issue, issuesPath, smartBacklogPath } from "../backlogs";
+import { rowTitleOf, type DeclaredRecord, type DeclaredRow } from "../../app/menu/declaredRecord";
+import type { MemberStep } from "../steps/api";
 import { splitOptions } from "./optionLines";
 
 export type ListFilter = { tags: string[]; query: string; backlog: string; other: boolean; openOnly?: boolean };
 
-export type ResultDraft = { title: string; total: number; issues: Issue[]; view?: string; filter?: ListFilter };
+export type Sheet = { record: DeclaredRecord; rows: DeclaredRow[] };
+
+export type ResultDraft = { title: string; total: number; issues: Issue[]; view?: string; filter?: ListFilter; sheet?: Sheet; steps?: MemberStep[] };
 
 export type ResultList = ResultDraft & { id: string };
 
@@ -123,8 +127,12 @@ const replacedBy = (draft: ResultDraft, later: ResultDraft) =>
 
 const shorterPageOf = (draft: ResultDraft, earlier: ResultDraft) => holds(earlier, draft) && earlier.total === draft.total && draft.issues.length < earlier.issues.length;
 
+const holdsThings = (draft: ResultDraft) => draft.issues.length > 0 || (draft.sheet?.rows.length ?? 0) > 0 || (draft.steps?.length ?? 0) > 0;
+
+const readAgain = (draft: ResultDraft, later: ResultDraft) => (draft.sheet !== undefined || draft.steps !== undefined) && draft.title === later.title;
+
 export const worthKeeping = (drafts: ResultDraft[]): ResultDraft[] =>
-  drafts.filter((draft, at) => draft.issues.length > 0 && !drafts.slice(at + 1).some((later) => replacedBy(draft, later)) && !drafts.slice(0, at).some((earlier) => shorterPageOf(draft, earlier)));
+  drafts.filter((draft, at) => holdsThings(draft) && !drafts.slice(at + 1).some((later) => replacedBy(draft, later) || readAgain(draft, later)) && !drafts.slice(0, at).some((earlier) => shorterPageOf(draft, earlier)));
 
 export const withIds = (drafts: ResultDraft[], answerId: number): ResultList[] => worthKeeping(drafts).map((draft, index) => ({ ...draft, id: `${answerId}:${index}` }));
 
@@ -132,7 +140,7 @@ const countsAsked = (message: string): number[] => (message.match(/\b\d+\b/g) ??
 
 export const askedCountFirst = (drafts: ResultDraft[], message: string): ResultDraft[] => {
   const counts = countsAsked(message);
-  const asked = drafts.filter((draft) => draft.issues.length > 0 && counts.includes(draft.total));
+  const asked = drafts.filter((draft) => holdsThings(draft) && counts.includes(draft.total));
   return asked.length === 0 ? drafts : [...asked, ...drafts.filter((draft) => !asked.includes(draft))];
 };
 
@@ -142,6 +150,6 @@ export const questionOptions = (text: string, lists: ResultDraft[]): string[] =>
   const { text: words, options } = splitOptions(text);
   const found = lists[lists.length - 1];
   if (options.length > 0 || !words.endsWith("?") || !found) return [];
-  const titles = [...new Set(found.issues.map((issue) => issue.title))];
+  const titles = [...new Set(found.sheet ? found.sheet.rows.map((row, at) => rowTitleOf(found.sheet!.record, row, at + 1)) : found.issues.map((issue) => issue.title))];
   return titles.length >= 2 && titles.length <= optionLimit ? titles : [];
 };

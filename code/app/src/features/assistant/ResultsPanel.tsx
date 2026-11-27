@@ -10,6 +10,7 @@ import { ListRow, Rows } from "../../shared/ui/ListRow";
 import { Segmented } from "../../shared/ui/Segmented";
 import { assistantBackWords, chatTabWords, emptyResultsWords, labelOf, newResultsWords, backlogsView, openAllTarget, pageSize, resultsOf, resultsTabWords, showMoreWords, type ResultList } from "./results";
 import { keepConversation, keptConversation, type Tab } from "./session";
+import { SheetCards, StepRows } from "./AgencyResults";
 import "./results.css";
 
 export type { Tab };
@@ -93,17 +94,33 @@ export function ResultsPanel({ results, picked, onPick, onOpen }: PanelProps) {
     );
   }
   const shown = visible[list.id] ?? pageSize;
+  const picker = (
+    <label className="input">
+      <select aria-label={resultsTabWords} value={list.id} onChange={(event) => onPick(event.target.value)}>
+        {results.map((one) => (
+          <option key={one.id} value={one.id}>
+            {labelOf(one)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  if (list.sheet || list.steps) {
+    return (
+      <div className="assistant-results">
+        {picker}
+        {list.sheet ? <SheetCards sheet={list.sheet} /> : null}
+        {list.steps ? (
+          <Card title={labelOf(list)}>
+            <StepRows steps={list.steps} />
+          </Card>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="assistant-results">
-      <label className="input">
-        <select aria-label={resultsTabWords} value={list.id} onChange={(event) => onPick(event.target.value)}>
-          {results.map((one) => (
-            <option key={one.id} value={one.id}>
-              {labelOf(one)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {picker}
       <Card title={labelOf(list)}>
         <CapTintScope issues={list.issues.slice(0, shown)}>
           <div className="issue-cards">

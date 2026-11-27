@@ -1,7 +1,8 @@
 import type { Turn } from "./api";
+import type { FormOffer } from "./agencyReads";
 import { resultsOf, type ResultList } from "./results";
 
-export type Item = Turn & { id: number; queued?: boolean; views?: string[] };
+export type Item = Turn & { id: number; queued?: boolean; views?: string[]; forms?: FormOffer[] };
 
 export const nextQueued = (items: Item[]) => items.find((item) => item.queued);
 
