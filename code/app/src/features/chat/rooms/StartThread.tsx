@@ -17,6 +17,8 @@ export function StartThread({ onStart, bare = false, words = threadWords }: { on
     setProblem("");
     try {
       await onStart(label.trim());
+      setLabel("");
+      setOpen(false);
     } catch {
       setProblem(words.problem);
     }

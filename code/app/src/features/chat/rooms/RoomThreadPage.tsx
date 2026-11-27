@@ -87,7 +87,11 @@ export function RoomThreadPage({ client = mcpRoomsClient, chatClient = mcpChatCl
     reload();
   };
   const open = (id: string) => navigate(routes.roomThread.path({ roomId, threadId: id }));
-  const startHere = async (label: string) => open(await client.startThread(roomId, label));
+  const startHere = async (label: string) => {
+    const id = await client.startThread(roomId, label);
+    setListRound((n) => n + 1);
+    open(id);
+  };
   const rows = <ThreadRows threads={list} subject={me} onOpen={open} />;
   const start =
     memberAsking && openAsk ? null : (
