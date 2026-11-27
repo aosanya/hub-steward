@@ -151,6 +151,12 @@ describe("the shapes of comm and the market", () => {
     expect(loadSubject).toHaveBeenCalled();
   });
 
+  it("marks a thread read with the room and the thread", async () => {
+    mocked.mockResolvedValue({});
+    await mcpRoomsClient.markRead("s1", "t1");
+    expect(mocked).toHaveBeenCalledWith("", "comm_chat_thread_mark_read", { structure_id: "s1", thread_id: "t1" });
+  });
+
   it("names the room from the member's groups", async () => {
     mocked.mockResolvedValue({ items: [{ id: "s1", name: "Siaya farmers" }, { id: "s2", name: "Lab" }] });
     expect(await mcpRoomsClient.roomName("s2")).toBe("Lab");

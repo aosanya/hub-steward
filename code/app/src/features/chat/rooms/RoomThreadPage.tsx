@@ -27,19 +27,20 @@ type Heading = "room" | "thread";
 type Props = { client?: RoomsClient; chatClient?: ChatClient; heading?: Heading };
 
 function useMessages(client: RoomsClient, roomId: string, threadId: string) {
-  const [messages, setMessages] = useState<RoomMessage[] | null>(null);
+  const [loaded, setLoaded] = useState<{ roomId: string; threadId: string; messages: RoomMessage[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
     client.listMessages(roomId, threadId).then(
-      (found) => live && (setMessages(found), setFailed(false)),
+      (found) => live && (setLoaded({ roomId, threadId, messages: found }), setFailed(false)),
       () => live && setFailed(true),
     );
     return () => {
       live = false;
     };
   }, [roomId, threadId, round]);
+  const messages = loaded?.roomId === roomId && loaded.threadId === threadId ? loaded.messages : null;
   return { messages, failed, reload: () => setRound((n) => n + 1) };
 }
 
@@ -49,7 +50,21 @@ export function RoomThreadPage({ client = mcpRoomsClient, chatClient = mcpChatCl
   const navigate = useNavigate();
   const { words } = useLanguage();
   const { messages, failed, reload } = useMessages(client, roomId, threadId);
-  const threads = useLoad(() => client.listThreads(roomId), `threads/${roomId}`);
+  const [listRound, setListRound] = useState(0);
+  const threads = useLoad(() => client.listThreads(roomId), `threads/${roomId}/${listRound}`, undefined, roomId);
+  const newestMessage = messages?.[messages.length - 1]?.id ?? "";
+  const shownMessages = messages?.length ?? -1;
+  useEffect(() => {
+    if (messages === null) return;
+    let live = true;
+    client.markRead(roomId, threadId).then(
+      () => live && setListRound((n) => n + 1),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [roomId, threadId, shownMessages, newestMessage]);
   const roomName = useLoad(() => client.roomName(roomId), `name/${roomId}`);
   const subject = useLoad(async () => client.subject(), "subject");
   const list = threads.state === "ready" ? threads.data : [];
@@ -72,7 +87,11 @@ export function RoomThreadPage({ client = mcpRoomsClient, chatClient = mcpChatCl
     reload();
   };
   const open = (id: string) => navigate(routes.roomThread.path({ roomId, threadId: id }));
-  const startHere = async (label: string) => open(await client.startThread(roomId, label));
+  const startHere = async (label: string) => {
+    const id = await client.startThread(roomId, label);
+    setListRound((n) => n + 1);
+    open(id);
+  };
   const rows = <ThreadRows threads={list} subject={me} onOpen={open} />;
   const start =
     memberAsking && openAsk ? null : (
@@ -125,7 +144,7 @@ export function RoomThreadPage({ client = mcpRoomsClient, chatClient = mcpChatCl
     );
     return (
       <Shell title="Chat">
-        <PaneFrame label="Chat" list={<ChatList client={chatClient} openRoomId={roomId} />} main={main} strip={false} />
+        <PaneFrame label="Chat" list={<ChatList client={chatClient} openRoomId={roomId} refreshKey={listRound} />} main={main} strip={false} />
       </Shell>
     );
   }

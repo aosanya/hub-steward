@@ -12,12 +12,12 @@ import { EmptyCard, LoadFailed, LoadingLine } from "../../shared/ui/LoadState";
 import { ListRow, Rows } from "../../shared/ui/ListRow";
 import { routes } from "../../app/routes";
 
-type Props = { client?: ChatClient; openRoomId?: string };
+type Props = { client?: ChatClient; openRoomId?: string; refreshKey?: number };
 
-export function ChatList({ client = mcpChatClient, openRoomId }: Props) {
+export function ChatList({ client = mcpChatClient, openRoomId, refreshKey = 0 }: Props) {
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(0);
-  const rooms = useLoad(() => client.listRooms(), `rooms:${attempt}`);
+  const rooms = useLoad(() => client.listRooms(), `rooms:${attempt}:${refreshKey}`, undefined, "rooms");
   const empty = rooms.state === "ready" && rooms.data.length === 0;
   const join = <Button onClick={() => navigate(routes.join.path())}>{joinGroupWorkflow}</Button>;
   return (

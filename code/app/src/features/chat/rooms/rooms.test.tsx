@@ -78,6 +78,7 @@ const fake = (f: Fixture): RoomsClient => ({
   listThreads: vi.fn().mockResolvedValue(f.threads ?? [thread({})]),
   listMessages: vi.fn().mockResolvedValue(f.messages ?? []),
   post: vi.fn().mockResolvedValue(undefined),
+  markRead: vi.fn().mockResolvedValue(undefined),
   startThread: vi.fn().mockResolvedValue("t9"),
   getOrder: vi.fn().mockResolvedValue(f.order ?? roomOrder()),
   answerRevision: vi.fn().mockResolvedValue(undefined),

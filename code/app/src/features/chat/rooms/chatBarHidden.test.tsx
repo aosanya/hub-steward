@@ -23,6 +23,7 @@ const rooms = {
   listThreads: async () => [{ id: "t1", label: "General", audience: "group", requestedBy: "", declined: false, unread: 0, lastMessageAt: "", preview: "" }],
   listMessages: async () => [],
   post: async () => undefined,
+  markRead: async () => undefined,
   startThread: async () => "t2",
 } as unknown as RoomsClient;
 
