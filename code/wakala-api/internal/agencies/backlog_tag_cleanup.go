@@ -179,7 +179,7 @@ func (r *registry) tagIDsOfGroups(ctx context.Context, instanceID string, groups
 			return nil, err
 		}
 		for _, tag := range tags {
-			if !slices.Contains(ids, tag.ID) {
+			if !tag.System && !slices.Contains(ids, tag.ID) {
 				ids = append(ids, tag.ID)
 			}
 		}

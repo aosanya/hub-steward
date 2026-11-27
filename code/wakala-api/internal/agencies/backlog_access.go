@@ -32,16 +32,37 @@ func AssumedGroupTags(reg Registry, instanceID string) mwanachamataskmanager.Gro
 		if err != nil {
 			return nil, err
 		}
+		stamping := stampingNewBacklog(ctx)
 		ids := make([]string, 0, len(tags))
 		for _, tag := range tags {
-			if tag.System {
+			switch {
+			case tag.System && stamping:
+			case tag.System:
 				ids = append(ids, mwanachamataskmodels.AllTag)
-				continue
+			default:
+				ids = append(ids, tag.ID)
 			}
-			ids = append(ids, tag.ID)
 		}
 		return ids, nil
 	}
+}
+
+type stampingNewBacklogKey struct{}
+
+func withStampingNewBacklog(ctx context.Context) context.Context {
+	return context.WithValue(ctx, stampingNewBacklogKey{}, true)
+}
+
+func stampingNewBacklog(ctx context.Context) bool {
+	stamping, _ := ctx.Value(stampingNewBacklogKey{}).(bool)
+	return stamping
+}
+
+func (b limitedBoard) CreateBacklogAs(ctx context.Context, requesterID, name string, steps []string, rules *mwanachamataskmanager.BacklogRules) (mwanachamataskmodels.BacklogSummary, error) {
+	if rules == nil {
+		ctx = withStampingNewBacklog(ctx)
+	}
+	return b.TaskManager.CreateBacklogAs(ctx, requesterID, name, steps, rules)
 }
 
 func GroupHoldsBacklogAccess(ctx context.Context, reg Registry, instanceID, groupID string) (bool, error) {
