@@ -16,6 +16,7 @@ import { Markdown } from "../../shared/ui/Markdown";
 import { Shell } from "../../app/Shell";
 import { LimitReached, mcpAssistantClient, type AssistantClient, type LimitSpan } from "./api";
 import { ConfirmCard, useConfirmation } from "./ConfirmCard";
+import { FormCard } from "./FormCard";
 import { failureReason, slowWords } from "./failureReason";
 import { OptionButtons } from "./OptionButtons";
 import { splitOptions } from "./optionLines";
@@ -49,7 +50,7 @@ export const unqueueWords = "Remove from the queue";
 
 export const askPlaceholder = "Ask about the backlogs";
 
-export const emptyWords = "I can read the backlogs: issues, steps, tags and what waits on what. I cannot read bills, residents or money.";
+export const emptyWords = "I can read the backlogs: issues, steps, tags and what waits on what. In an agency I can also read its records and your open steps, and open a step's form for you. I cannot read anything else.";
 
 export const askPlaceholderAbout = (name: string) => `Ask about ${name}`;
 
@@ -131,6 +132,9 @@ function Bubbles({ items, phase, current, step, reason, retry, pick, unqueue, as
               <div className="rm-bubble">
                 <Markdown text={splitOptions(item.content).text} />
               </div>
+              {(item.forms ?? []).map((offer) => (
+                <FormCard key={`${offer.stepId}:${offer.orderId}`} offer={offer} />
+              ))}
               {(item.views ?? []).map((view) => (
                 <BacklogViewCard key={view} targetId={view} />
               ))}
@@ -215,7 +219,7 @@ export function AssistantPage({ client = mcpAssistantClient, timeoutMs = slowAft
       }, confirmWrite), tooSlow]);
       if (mine !== run.current) return;
       last.current += 1;
-      setItems((now) => answerAfter(now, id, { id: last.current, role: "assistant", content: answer.text, lists: withIds(answer.lists ?? [], last.current), views: viewsOf(answer.lists ?? []) }));
+      setItems((now) => answerAfter(now, id, { id: last.current, role: "assistant", content: answer.text, lists: withIds(answer.lists ?? [], last.current), views: viewsOf(answer.lists ?? []), ...(answer.forms && answer.forms.length > 0 ? { forms: answer.forms } : {}) }));
       setPhase("idle");
       setAnswered((count) => count + 1);
     } catch (failure) {
