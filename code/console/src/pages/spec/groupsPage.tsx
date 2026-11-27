@@ -7,16 +7,37 @@ import { Empty, FilterBar, Stack, PageHeader } from "../../ui";
 import { CreateGroupForm } from "./groupsCreate";
 import { GroupDetail } from "./groupsDetail";
 import { GroupsCards } from "./groupsTable";
+import { GroupsTabs, TagsList } from "./groupsTags";
 import type { Outcome } from "./sendAction";
 import { rowsOf } from "./usersLoad";
 import { useLoaded } from "../../shell/useLoaded";
 import { PendingNote } from "./usersParts";
 import { groupLine } from "./usersRead";
 
-export function GroupsPage({ hubId }: { hubId: string }) {
+function TagsTab({ hubId }: { hubId: string }) {
   const { t } = useI18n();
+  return (
+    <>
+      <PageHeader title={t("menu.groups")} />
+      <div className="content">
+        <Stack>
+          <GroupsTabs hubId={hubId} current="tags" />
+          <TagsList hubId={hubId} />
+        </Stack>
+      </div>
+    </>
+  );
+}
+
+export function GroupsPage({ hubId }: { hubId: string }) {
   const [params] = useSearchParams();
   const openId = params.get("open");
+  if (!openId && params.get("tab") === "tags") return <TagsTab hubId={hubId} />;
+  return <GroupsList hubId={hubId} openId={openId} />;
+}
+
+function GroupsList({ hubId, openId }: { hubId: string; openId: string | null }) {
+  const { t } = useI18n();
   const { state, reload } = useLoaded(async () => {
     const [rows, disabled] = await Promise.all([rowsOf("groups", hubId), listDisabledGroups(hubId).catch((): string[] => [])]);
     return { lines: rows.map(groupLine), disabled: new Set(disabled) };
@@ -57,6 +78,7 @@ export function GroupsPage({ hubId }: { hubId: string }) {
         <Stack>
           {waiting ? <PendingNote /> : null}
           {creating ? <CreateGroupForm hubId={hubId} onOutcome={created} onCancel={() => setCreating(false)} /> : null}
+          <GroupsTabs hubId={hubId} current="groups" />
           {state.kind === "failed" ? (
             <Empty text={t("loadFailed")} failed />
           ) : (
