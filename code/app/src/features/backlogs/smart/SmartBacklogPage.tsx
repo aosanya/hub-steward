@@ -8,6 +8,8 @@ import { mcpBacklogsClient, type BacklogsClient, type Issue } from "../shared/ap
 import { FilterBar } from "../shared/FilterBar";
 import type { CapsClient } from "../caps/api";
 import { CapTintScope } from "../caps/CapTintScope";
+import type { TodoCountsClient } from "../todoCounts/api";
+import { TodoCountScope } from "../todoCounts/TodoCountScope";
 import { IssueCard } from "../shared/IssueCard";
 import { effortPicker } from "../shared/effortPicker";
 import { priorityPicker } from "../shared/priorityPicker";
@@ -34,9 +36,9 @@ import { useOpenRulebook } from "../rulebook/viewChoice";
 import { RulesHead } from "./RulesHead";
 import type { SmartBacklogClient } from "./types";
 
-type Props = { client?: SmartBacklogClient; issues?: BacklogsClient; manage?: BacklogManageClient; capsClient?: CapsClient };
+type Props = { client?: SmartBacklogClient; issues?: BacklogsClient; manage?: BacklogManageClient; capsClient?: CapsClient; todoCounts?: TodoCountsClient };
 
-export function SmartBacklogPage({ client = mcpSmartBacklogClient, issues = mcpBacklogsClient, manage = mcpBacklogManageClient, capsClient }: Props) {
+export function SmartBacklogPage({ client = mcpSmartBacklogClient, issues = mcpBacklogsClient, manage = mcpBacklogManageClient, capsClient, todoCounts }: Props) {
   const navigate = useNavigate();
   const here = useLocation();
   const { words } = useLanguage();
@@ -84,7 +86,9 @@ export function SmartBacklogPage({ client = mcpSmartBacklogClient, issues = mcpB
           <ViewSwitch mayReadRules={mayReadRules} current={view} onChange={(next) => openRulebook(backlogId, next) || chooseView(next)} />
           <CapTintScope issues={rows} client={capsClient}>
             {rows.length === 0 ? <EmptyCard words="No issues match" /> : view === "board" ? (
-              <BoardColumns columns={columnsOf(stepsOfIssues(all, rows), rows)} renderCard={rowOf} />
+              <TodoCountScope issues={rows} client={todoCounts}>
+                <BoardColumns columns={columnsOf(stepsOfIssues(all, rows), rows)} renderCard={rowOf} />
+              </TodoCountScope>
             ) : (
               <div className="issue-cards">{rows.map((issue) => <Fragment key={issue.id}>{rowOf(issue)}</Fragment>)}</div>
             )}

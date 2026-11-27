@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetOpenAgency, openAgency } from "../../../shared/wakala/openAgency";
@@ -50,9 +49,9 @@ const smart: SmartBacklogClient = {
   remove: async () => undefined,
 };
 
-const open = (todoCounts: TodoCountsClient) =>
+const open = (todoCounts: TodoCountsClient, at = "/a/hub-1/backlogs/ready/smart") =>
   render(
-    <MemoryRouter initialEntries={["/a/hub-1/backlogs/ready/smart"]}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/a/:agencyId/backlogs/:backlogId/smart" element={<SmartBacklogPage client={smart} issues={issues} manage={{ mayManage: async () => false } as never} todoCounts={todoCounts} />} />
       </Routes>
@@ -65,7 +64,7 @@ describe("a smart backlog's board shows each card's todo count", () => {
   it("shows 2 of 5 on a card with todos and no pill on one without, from one read", async () => {
     const read = vi.fn(async (_ids: string[]) => ({ t1: { done: 2, total: 5 } }));
     open({ counts: read });
-    await userEvent.click(await screen.findByRole("button", { name: "Board" }));
+    expect(await screen.findByRole("button", { name: "Board" })).toHaveAttribute("aria-pressed", "true");
     expect(await within(cardOf("Hook the voice")).findByText("2 of 5")).toBeInTheDocument();
     expect(cardOf("Rename the cards")).not.toHaveTextContent(/\d+ of \d+/);
     expect(read).toHaveBeenCalledTimes(1);
@@ -74,8 +73,8 @@ describe("a smart backlog's board shows each card's todo count", () => {
 
   it("the list rows show no pill and ask for nothing", async () => {
     const read = vi.fn(async (_ids: string[]) => ({ t1: { done: 2, total: 5 } }));
-    open({ counts: read });
-    await userEvent.click(await screen.findByRole("button", { name: "List" }));
+    open({ counts: read }, "/a/hub-1/backlogs/ready/smart?view=list");
+    await screen.findByText("Hook the voice");
     expect(cardOf("Hook the voice")).not.toHaveTextContent(/\d+ of \d+/);
     expect(read).not.toHaveBeenCalled();
   });
