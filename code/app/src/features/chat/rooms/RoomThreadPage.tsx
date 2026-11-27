@@ -7,6 +7,10 @@ import { Card } from "../../../shared/ui/Card";
 import { Chip } from "../../../shared/ui/Chip";
 import { LoadFailed } from "../../../shared/ui/LoadState";
 import { Shell } from "../../../app/Shell";
+import { PaneFrame } from "../../../shared/ui/PaneFrame";
+import { useWide } from "../../../shared/ui/useWide";
+import { ChatList } from "../ChatList";
+import { mcpChatClient, type ChatClient } from "../api";
 import { generalOf, mcpRoomsClient, type RoomMessage, type RoomsClient } from "./api";
 import { BacklogSummariesLoader } from "../../backlogs";
 import { askPath } from "./cards";
@@ -16,10 +20,11 @@ import { ThreadRows } from "./ThreadRows";
 import { QuestionRoomSwitch } from "./QuestionRoomSwitch";
 import { Timeline } from "./Timeline";
 import "./rooms.css";
+import "./roomPanes.css";
 
 type Heading = "room" | "thread";
 
-type Props = { client?: RoomsClient; heading?: Heading };
+type Props = { client?: RoomsClient; chatClient?: ChatClient; heading?: Heading };
 
 function useMessages(client: RoomsClient, roomId: string, threadId: string) {
   const [messages, setMessages] = useState<RoomMessage[] | null>(null);
@@ -38,7 +43,8 @@ function useMessages(client: RoomsClient, roomId: string, threadId: string) {
   return { messages, failed, reload: () => setRound((n) => n + 1) };
 }
 
-export function RoomThreadPage({ client = mcpRoomsClient, heading = "room" }: Props) {
+export function RoomThreadPage({ client = mcpRoomsClient, chatClient = mcpChatClient, heading = "room" }: Props) {
+  const wide = useWide();
   const { roomId = "", threadId = "" } = useParams();
   const navigate = useNavigate();
   const { words } = useLanguage();
@@ -65,27 +71,22 @@ export function RoomThreadPage({ client = mcpRoomsClient, heading = "room" }: Pr
     await client.post(roomId, threadId, body);
     reload();
   };
-  return (
-    <Shell title={title || "Chat"} backLabel="Chat" tabless onBack={() => navigate(chatListPath())}>
-      {sub ? (
-        <div>
-          <Chip>{sub}</Chip>
-        </div>
-      ) : null}
-      {threads.state === "ready" && list.length > 0 ? (
-        <Card title={`Threads · ${list.length}`} collapsible flush>
-          <ThreadRows threads={list} subject={me} onOpen={(id) => navigate(routes.roomThread.path({ roomId, threadId: id }))} />
-          {memberAsking && openAsk ? null : (
-            <div className="rm-start">
-              <StartThread
-                bare
-                words={memberAsking ? questionWords : undefined}
-                onStart={async (label) => navigate(routes.roomThread.path({ roomId, threadId: await client.startThread(roomId, label) }))}
-              />
-            </div>
-          )}
-        </Card>
-      ) : null}
+  const open = (id: string) => navigate(routes.roomThread.path({ roomId, threadId: id }));
+  const startHere = async (label: string) => open(await client.startThread(roomId, label));
+  const rows = <ThreadRows threads={list} subject={me} onOpen={open} />;
+  const start =
+    memberAsking && openAsk ? null : (
+      <div className="rm-start">
+        <StartThread bare words={memberAsking ? questionWords : undefined} onStart={startHere} />
+      </div>
+    );
+  const chip = sub ? (
+    <div>
+      <Chip>{sub}</Chip>
+    </div>
+  ) : null;
+  const conversation = (
+    <>
       {thread?.audience === "leads" ? <p className="rm-note">{thread.questionRoom ? "Only you and the room's leaders read this question." : leader && takesQuestions ? words.questionReadersLeader : "Leaders only · members cannot see this yet"}</p> : null}
       {leader ? <QuestionRoomSwitch on={takesQuestions} onChange={async (on) => { await client.setQuestionRoom(roomId, on); setTakesQuestions(on); }} /> : null}
       {failed ? <LoadFailed words="The room could not be loaded." /> : null}
@@ -97,13 +98,47 @@ export function RoomThreadPage({ client = mcpRoomsClient, heading = "room" }: Pr
       {openAsk ? (
         <div className="rm-start">
           <p className="rm-note">This room takes questions. Only you and the room's leaders read yours.</p>
-          <StartThread bare words={questionWords} onStart={async (subject) => navigate(routes.roomThread.path({ roomId, threadId: await client.startThread(roomId, subject) }))} />
+          <StartThread bare words={questionWords} onStart={startHere} />
         </div>
       ) : thread?.declined ? (
         <p className="rm-note">This request was declined. You can read it, not write in it.</p>
       ) : (
         <Composer placeholder={ownQuestion ? words.writeYourQuestion : `Write to ${room || "the room"}`} onSend={send} />
       )}
+    </>
+  );
+  if (wide) {
+    const main = (
+      <div className="rm-room">
+        <section className="rm-threads" aria-label="Threads">
+          {threads.state === "ready" && list.length > 0 ? rows : null}
+          {threads.state === "ready" ? start : null}
+        </section>
+        <section className="rm-conv" aria-label="Messages">
+          <header className="wf-head">{title}</header>
+          <div className="wf-content rm-conv-body">
+            {chip}
+            {conversation}
+          </div>
+        </section>
+      </div>
+    );
+    return (
+      <Shell title="Chat">
+        <PaneFrame label="Chat" list={<ChatList client={chatClient} openRoomId={roomId} />} main={main} strip={false} />
+      </Shell>
+    );
+  }
+  return (
+    <Shell title={title || "Chat"} backLabel="Chat" tabless onBack={() => navigate(chatListPath())}>
+      {chip}
+      {threads.state === "ready" && list.length > 0 ? (
+        <Card title={`Threads · ${list.length}`} collapsible flush>
+          {rows}
+          {start}
+        </Card>
+      ) : null}
+      {conversation}
     </Shell>
   );
 }
