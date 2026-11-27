@@ -9,10 +9,11 @@ import (
 )
 
 type runSubjects struct {
-	m         mwanachamaagency.AgencyManager
-	workflows map[string]agencymodels.Workflow
-	drafts    []string
-	rowOfRun  map[string]string
+	m          mwanachamaagency.AgencyManager
+	workflows  map[string]agencymodels.Workflow
+	drafts     []string
+	rowOfRun   map[string]string
+	replacedBy map[string]string
 }
 
 func newRunSubjects(ctx context.Context, m mwanachamaagency.AgencyManager, draftID string) (*runSubjects, error) {
@@ -47,6 +48,33 @@ func (s *runSubjects) subjectRowOf(ctx context.Context, orderID string) (string,
 	return "", nil
 }
 
+func (s *runSubjects) currentRowOf(ctx context.Context, rowID string) (string, error) {
+	if s.replacedBy == nil {
+		replacedBy := map[string]string{}
+		for _, draftID := range s.drafts {
+			rows, err := s.m.ListRecordRows(ctx, draftID, mwanachamaagency.RecordRowFilter{IncludeRetired: true})
+			if err != nil {
+				return "", err
+			}
+			for _, row := range rows {
+				if row.Replaces != "" {
+					replacedBy[row.Replaces] = row.ID
+				}
+			}
+		}
+		s.replacedBy = replacedBy
+	}
+	seen := map[string]bool{rowID: true}
+	for {
+		next, replaced := s.replacedBy[rowID]
+		if !replaced || seen[next] {
+			return rowID, nil
+		}
+		seen[next] = true
+		rowID = next
+	}
+}
+
 func (s *runSubjects) carry(ctx context.Context, item openStep) (openStep, error) {
 	record := s.workflows[item.WorkflowID].SubjectRecord
 	if record == "" {
@@ -61,6 +89,9 @@ func (s *runSubjects) carry(ctx context.Context, item openStep) (openStep, error
 	}
 	row, err := s.subjectRowOf(ctx, item.OrderID)
 	if err != nil || row == "" {
+		return item, err
+	}
+	if row, err = s.currentRowOf(ctx, row); err != nil {
 		return item, err
 	}
 	item.RecordCode, item.RowID = record, row
