@@ -2,7 +2,7 @@ import type { FormQuestion } from "../forms/api";
 import { isChoice, isFile, type Draft } from "../forms/answers";
 import type { StartQuestion } from "../market";
 import { formQuestionsOf, unsendable } from "./questions";
-import type { ShownRow } from "../../app/menu/declaredRecord";
+import { titlePromptOf, type ShownRow } from "../../app/menu/declaredRecord";
 import type { MemberStep } from "./api";
 
 export type StepOrigin = { from?: { path: string; title: string }; landing?: string };
@@ -20,8 +20,9 @@ export const rowIdOf = (step: Pick<MemberStep, "generated" | "subjectRecord" | "
 
 export const askedOf = <S extends Pick<MemberStep, "generated" | "subjectRecord" | "rowId" | "state" | "orderId" | "questions">>(step: S, loadedRow: ShownRow | undefined): S => {
   if (!loadedRow || !isSubjectStep(step)) return step;
-  const supplied = new Set(loadedRow.record.questions.map((question) => question.prompt).filter((prompt) => (loadedRow.row.answers[prompt] ?? "") !== ""));
-  return { ...step, questions: step.questions.filter((question) => !supplied.has(question.prompt)) };
+  const title = titlePromptOf(loadedRow.record);
+  if ((loadedRow.row.answers[title] ?? "") === "") return step;
+  return { ...step, questions: step.questions.filter((question) => question.prompt !== title) };
 };
 
 export const originOf = (state: unknown): StepOrigin => {

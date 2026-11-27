@@ -227,6 +227,13 @@ describe("a subject step that asks a question with the same words as a field of 
     expect(submit.mock.calls[0][1]).toEqual({ Outcome: "Won", "Project title": "Bridge works", Note: "Signed" });
   });
 
+  it("asks the title too when the subject row comes without it", async () => {
+    liveRecordsHub({ records: [withOutcome], rows: { "RC-1": [{ id: "r1", answers: { Outcome: "Open" } }] as FakeRow[] } });
+    await show(clientOf([handOver]), "s-hand", "o-2");
+    expect(await screen.findByLabelText("Tender title")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Won" })).toBeInTheDocument();
+  });
+
   it("keeps the earlier answer of its own question when the step is sent back", async () => {
     await show(clientOf([{ ...handOver, sentBack: { reason: "Check the note", roleName: "Practice Director", at: sentBackAt, answers: { Outcome: "Lost" } } }]), "s-hand", "o-2");
     expect(await screen.findByRole("radio", { name: "Lost" })).toBeChecked();
