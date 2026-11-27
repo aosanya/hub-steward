@@ -22,6 +22,7 @@ const rooms = {
   listThreads: async () => [threadOf("t1", "General"), threadOf("t2", "Urea")],
   listMessages: async () => [{ id: "m1", author: "Baraka", agent: false, mine: false, body: "Seed prices are up", at: "2026-11-27T09:30:00Z", kind: "", targetId: "" }],
   post: async () => undefined,
+  markRead: async () => undefined,
   startThread: async () => "t3",
 } as unknown as RoomsClient;
 

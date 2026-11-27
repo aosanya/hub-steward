@@ -160,6 +160,7 @@ describe("the Back of a screen that shows its data", () => {
       listThreads: async () => [{ id: "t1", label: "General", audience: "group", requestedBy: "", askerName: "", questionRoom: false, takesQuestions: false, leader: false, declined: false } as never],
       listMessages: async () => [{ id: "m1", author: "Szabó Katalin", agent: false, mine: false, body: "Good morning", at: "2026-10-28T09:12:00Z", kind: "", targetId: "" }],
       post: async () => undefined,
+      markRead: async () => undefined,
       startThread: async () => "t9",
       getOrder: async () => ({}) as never,
       answerRevision: async () => undefined,

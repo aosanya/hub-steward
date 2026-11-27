@@ -32,6 +32,7 @@ const clientWith = (threads: RoomThread[]): RoomsClient => ({
   listThreads: vi.fn().mockResolvedValue(threads),
   listMessages: vi.fn().mockResolvedValue([]),
   post: vi.fn().mockResolvedValue(undefined),
+  markRead: vi.fn().mockResolvedValue(undefined),
   startThread: vi.fn().mockResolvedValue("t9"),
   getOrder: vi.fn(),
   answerRevision: vi.fn(),

@@ -50,6 +50,7 @@ export type RoomsClient = {
   listThreads: (roomId: string) => Promise<RoomThread[]>;
   listMessages: (roomId: string, threadId: string) => Promise<RoomMessage[]>;
   post: (roomId: string, threadId: string, body: string) => Promise<void>;
+  markRead: (roomId: string, threadId: string) => Promise<void>;
   startThread: (roomId: string, label: string) => Promise<string>;
   getOrder: (orderId: string) => Promise<RoomOrder>;
   answerRevision: (orderId: string, answer: "yes" | "no") => Promise<void>;
@@ -151,6 +152,9 @@ export const mcpRoomsClient: RoomsClient = {
   },
   async post(roomId, threadId, body) {
     await callTool("", "comm_chat_message_post", { structure_id: roomId, thread_id: threadId, body });
+  },
+  async markRead(roomId, threadId) {
+    await callTool("", "comm_chat_thread_mark_read", { structure_id: roomId, thread_id: threadId });
   },
   async startThread(roomId, label) {
     const started = await callTool("", "comm_chat_thread_create", { structure_id: roomId, label });
