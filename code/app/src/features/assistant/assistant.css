@@ -5,7 +5,6 @@
 .assistant-panel .rm-thread { margin-top: auto; }
 .assistant-panel .rm-msg { max-width: 100%; }
 .assistant-panel .rm-msg.mine { max-width: 85%; }
-.assistant-panel .mine .rm-bubble { background: var(--accent-wash); border-color: var(--line); color: var(--ink); }
 .assistant-panel .rm-bubble { font-size: var(--content); }
 .assistant-panel .rm-msg .rows { align-self: stretch; margin-top: .5rem; }
 .assistant-compose { border-top: 1px solid var(--line); }

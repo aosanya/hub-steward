@@ -3,13 +3,13 @@
 .rm-thread { display: flex; flex-direction: column; gap: .25rem; margin-top: auto; }
 .rm-entry { display: flex; flex-direction: column; gap: .25rem; }
 .rm-day { align-self: center; padding: .5rem 0; font-size: .875rem; color: var(--ink-soft); }
-.rm-msg { display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; max-width: 85%; }
+.rm-msg { display: flex; flex-direction: column; align-items: flex-start; gap: .125rem; max-width: min(85%, 36rem); }
 .rm-msg.mine { align-self: flex-end; align-items: flex-end; }
 .rm-who { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; font-size: .875rem; color: var(--ink-soft); }
 .rm-who b { font-weight: 600; color: var(--ink); }
 .rm-msg.mine .rm-who b { font-weight: 400; color: var(--ink-soft); }
 .rm-bubble { font-size: var(--content); padding: .625rem .875rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); overflow-wrap: anywhere; white-space: pre-line; }
-.mine .rm-bubble { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mine .rm-bubble { background: var(--accent-wash); border-color: var(--line); color: var(--ink); }
 .rm-slot { align-self: flex-start; width: 90%; }
 .rm-ttl { font-weight: 600; }
 .rm-line { font-size: .875rem; color: var(--ink-soft); }
