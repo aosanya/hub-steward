@@ -96,6 +96,22 @@ the chosen id as the answer, as a record form does. The steps that follow show
 the name in place of the id in the earlier answers. A step that asks no such
 question carries no `members`.
 
+### A person's name on a row
+
+A row keeps the chosen actor id, and an edit sends that id back. The tool
+`agency_list_live_record_rows` answers `people` beside `items`: the name of each
+person the listed rows pick, by actor id (`peopleNamedInRows` in
+`step_members.go`). It reads only the fields the caller may view, so a hidden
+field names nobody. A person with no name, and an id the directory does not
+hold or has deleted, reads `Unnamed person`. The route
+`GET /instances/{id}/live-records/{code}/rows` answers the bare list of rows and
+carries no names.
+
+The app takes the name from that reply (`shownAnswerOf` in `declaredRecord.ts`)
+for a row's facts, its title, the list line and the wide table. It does not call
+`actor_get_actors` for a row: a seated member or resident is refused that read
+unless a role gives `resident.read`.
+
 ### The rows
 
 `liveRowsOf` (`GET /instances/{id}/live-records/{code}/rows`,
