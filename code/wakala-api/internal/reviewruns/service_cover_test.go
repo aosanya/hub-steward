@@ -139,6 +139,7 @@ type fakeRoleLists struct {
 	seats      []models.Role
 	seatErr    error
 	seatsAsked bool
+	earlier    map[string]models.Role
 }
 
 func (f *fakeRoleLists) ListAIRoles(context.Context, string) ([]aimodels.AIRole, error) {
@@ -148,6 +149,28 @@ func (f *fakeRoleLists) ListAIRoles(context.Context, string) ([]aimodels.AIRole,
 func (f *fakeRoleLists) ListRoles(context.Context, string, mwanachamaagency.RoleFilter) ([]models.Role, error) {
 	f.seatsAsked = true
 	return f.seats, f.seatErr
+}
+
+func (f *fakeRoleLists) GetRole(_ context.Context, id string) (models.Role, error) {
+	if role, ok := f.earlier[id]; ok {
+		return role, nil
+	}
+	return models.Role{}, mwanachamaagency.ErrRoleNotFound
+}
+
+func TestAIRoleAgentListerNamesTheSeatOfAnAgentMappedBeforeARepublish(t *testing.T) {
+	lists := &fakeRoleLists{
+		held:    []aimodels.AIRole{{Name: "Helper", AgencyRoleID: "r1-of-v1"}},
+		seats:   []models.Role{{ID: "r1-of-v2", Code: "R-1"}},
+		earlier: map[string]models.Role{"r1-of-v1": {ID: "r1-of-v1", Code: "R-1"}},
+	}
+	agents, err := NewAIRoleAgentLister(lists, lists, "ag")(context.Background(), "d2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(agents) != 1 || agents[0].RoleCode != "R-1" {
+		t.Errorf("agents = %+v, want the agent on seat R-1", agents)
+	}
 }
 
 func TestAIRoleAgentListerNamesTheSeatEachAgentBelongsTo(t *testing.T) {
