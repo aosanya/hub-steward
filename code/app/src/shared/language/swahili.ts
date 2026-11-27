@@ -205,6 +205,7 @@ export const swahili: Words = {
   myWorkNothingToDo: "Hakuna kinachokusubiri",
   myWorkToDoFailed: "Kazi zako hazikupakiwa.",
   taskClosed: "Kazi hii imefungwa.",
+  stepRefusedOffPage: "Swali ambalo halipo kwenye ukurasa huu limezuia kutuma. Kitovu kinasema: {sentence}",
   messageErrorTitle: "Kuna hitilafu",
   messageWarningTitle: "Tafadhali zingatia",
   messageInfoTitle: "Ni vizuri kujua",

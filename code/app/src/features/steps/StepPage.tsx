@@ -22,6 +22,7 @@ import { ApprovalLimitNote } from "./ApprovalLimitNote";
 import { amendmentsOf, type Edits } from "./amend";
 import { PublishReport } from "./PublishReport";
 import type { PublishClient } from "./publishApi";
+import { namesQuestionOffPage } from "./offPageRefusal";
 import { answersOf, formQuestionsOf, placeRefsOf, unsendable } from "./questions";
 import { afterWords, markSent } from "./sent";
 import { loadDeclaredRow, loadShownRow, rowTitleOf, type ShownRow } from "../../app/menu/declaredRecord";
@@ -117,6 +118,7 @@ function RowStep({ step, rowId, steps, publisher }: { step: MemberStep; rowId: s
 function StepForm({ step, steps, publisher, loadedRow }: FormProps) {
   const navigate = useNavigate();
   const origin = originOf(useLocation().state);
+  const { words } = useLanguage();
   const rowId = loadedRow?.row.id ?? "";
   const draftKey = stepDraftKey(step.id, rowId ? `${step.orderId}:row:${rowId}` : step.orderId);
   const kept = loadedRow && step.rowAction === "edit" ? keptAnswersOf(step.questions, loadedRow.row.answers) : {};
@@ -154,6 +156,10 @@ function StepForm({ step, steps, publisher, loadedRow }: FormProps) {
     setDraft(next);
     saveDraft(draftKey, next);
     setProblems((p) => ({ ...p, [id]: "" }));
+  };
+  const refusalShown = (error: unknown) => {
+    if (!(error instanceof StepRefused)) return refusalWords.failed;
+    return namesQuestionOffPage(error, questions) ? words.stepRefusedOffPage.replace("{sentence}", () => error.sentence) : error.message;
   };
   const send = async () => {
     const checked = sendingBack ? questions.filter((q) => q === decisionQuestion || q === reasonQuestion) : questions;
@@ -198,7 +204,7 @@ function StepForm({ step, steps, publisher, loadedRow }: FormProps) {
       setStatus("idle");
     } catch (e) {
       setRefusedFor(e instanceof StepRefused ? e.reason : "failed");
-      setRefusal(e instanceof StepRefused ? e.message : refusalWords.failed);
+      setRefusal(refusalShown(e));
       setStatus("idle");
     }
   };

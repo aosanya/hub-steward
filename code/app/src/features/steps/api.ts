@@ -39,7 +39,7 @@ export const refusalWords: Record<SendRefusal, string> = {
 };
 
 export class StepRefused extends Error {
-  constructor(readonly reason: SendRefusal, message?: string) {
+  constructor(readonly reason: SendRefusal, message?: string, readonly sentence = "") {
     super(message || refusalWords[reason]);
   }
 }
@@ -139,7 +139,10 @@ export const mcpStepsClient: StepsClient = {
       ? { answers, ...refs, order_id: another.orderId, another_sheet: true, send_key: sendKey }
       : { answers, ...refs, ...row, ...(step.state === "waiting" ? { order_id: step.orderId } : { send_key: sendKey }) };
     const res = await postStep(step.id, "answers", body);
-    if (!res.ok && res.status !== 409) throw new StepRefused(refusalOf(res.status), res.status === 422 ? await serverSentenceOf(res) : undefined);
+    if (!res.ok && res.status !== 409) {
+      const sentence = await serverSentenceOf(res);
+      throw new StepRefused(refusalOf(res.status), res.status === 422 ? sentence : undefined, sentence);
+    }
     forgetReads();
     if (res.status === 409) return { done: false, next: null, orderId: step.orderId };
     const reply = await res.json().catch(() => ({}));

@@ -205,6 +205,7 @@ export const magyar: Words = {
   myWorkNothingToDo: "Nem vár rád semmi",
   myWorkToDoFailed: "A feladataid nem töltődtek be.",
   taskClosed: "Ez a feladat lezárult.",
+  stepRefusedOffPage: "Egy ezen az oldalon nem szereplő kérdés megakadályozta a küldést. A hub üzenete: {sentence}",
   messageErrorTitle: "Hiba történt",
   messageWarningTitle: "Figyelem",
   messageInfoTitle: "Tudnivaló",

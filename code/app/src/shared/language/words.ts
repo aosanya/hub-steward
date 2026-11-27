@@ -203,6 +203,7 @@ export const words = {
   myWorkNothingToDo: "Nothing is waiting for you",
   myWorkToDoFailed: "Your tasks could not be loaded.",
   taskClosed: "This task has closed.",
+  stepRefusedOffPage: "A question that is not on this page stopped the send. The hub says: {sentence}",
   messageErrorTitle: "Something went wrong",
   messageWarningTitle: "Please note",
   messageInfoTitle: "Good to know",
