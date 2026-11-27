@@ -1,0 +1,2 @@
+.consent-column { display: flex; flex-direction: column; gap: .75rem; width: 100%; max-width: 36rem; margin: 0 auto; }
+.consent-text { white-space: pre-line; overflow-wrap: anywhere; }

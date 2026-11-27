@@ -7,7 +7,7 @@ import { isSettled, settle } from "./settled";
 type Checked = "checking" | "owed" | "clear";
 
 function Gate({ agencyId, children }: { agencyId: string; children: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [checked, setChecked] = useState<Checked>(isSettled(agencyId) ? "clear" : "checking");
 
   useEffect(() => {
@@ -27,7 +27,7 @@ function Gate({ agencyId, children }: { agencyId: string; children: ReactNode })
 
   const consentPath = routes.consent.pathIn(agencyId, {});
   if (pathname === consentPath) return <>{children}</>;
-  if (checked === "owed" && !isSettled(agencyId)) return <Navigate to={consentPath} replace />;
+  if (checked === "owed" && !isSettled(agencyId)) return <Navigate to={consentPath} state={{ from: `${pathname}${search}` }} replace />;
   return <>{children}</>;
 }
 

@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { endInAgencies, farmers, openApp, startInAgencies, stubWakala, where } from "../../journeys/inAgency.test-support";
+import { chattingInARoom, endInAgencies, farmers, openApp, startInAgencies, stubWakala, where } from "../../journeys/inAgency.test-support";
 import { words } from "../../shared/language/words";
 import { swahili } from "../../shared/language/swahili";
 import { settle, unsettle } from "./settled";
@@ -13,6 +13,14 @@ const published = { version: "v3", language: "en", clauses: [{ key: "consent", t
 const homePath = `/a/${farmers.id}/home`;
 const consentPath = `/a/${farmers.id}/consent`;
 const doSomethingPath = `/a/${farmers.id}/do-something`;
+const chatPath = `/a/${farmers.id}/chat`;
+const roomPath = `/a/${farmers.id}/chat/r1/threads?from=list`;
+
+const layered = [
+  "Working together in this agency",
+  "We keep three things.\n1. Messages\n2. Tenders\n3. You write",
+];
+const layeredText = { version: "v1", language: "en", clauses: layered.map((text, index) => ({ key: `c${index}`, text })) };
 
 const neverAgreed = {
   custody_get_my_consent: () => ({ status: "none" }),
@@ -39,13 +47,51 @@ describe("the Consent screen on first opening a hub", () => {
     expect(where()).toBe(consentPath);
   });
 
-  it("records the agreement for the hub and lands on Do Something", async () => {
+  it("records the agreement for the hub and lands on the page the resident opened", async () => {
     const wakala = stubWakala(neverAgreed);
     openApp(homePath);
     await userEvent.click(await screen.findByRole("button", { name: words.consentAgree }));
-    await waitFor(() => expect(where()).toBe(doSomethingPath));
+    await waitFor(() => expect(where()).toBe(homePath));
     expect(wakala.named("custody_agree_consent")).toHaveLength(1);
     expect(wakala.named("custody_agree_consent")[0].instance).toBe(farmers.id);
+  });
+
+  it("returns to the Chat the resident was opening when they agree", async () => {
+    stubWakala({ ...chattingInARoom, ...neverAgreed });
+    openApp(chatPath);
+    await userEvent.click(await screen.findByRole("button", { name: words.consentAgree }));
+    await waitFor(() => expect(where()).toBe(chatPath));
+  });
+
+  it("returns to the deep page, with its query, the resident was opening when they agree", async () => {
+    stubWakala({ ...chattingInARoom, ...neverAgreed });
+    openApp(roomPath);
+    await userEvent.click(await screen.findByRole("button", { name: words.consentAgree }));
+    await waitFor(() => expect(where()).toBe(roomPath));
+  });
+
+  it("keeps the line breaks and numbered lines of a clause", async () => {
+    stubWakala({ ...neverAgreed, custody_get_in_force_consent: () => layeredText });
+    openApp(homePath);
+    const text = await screen.findByText((_, node) => node?.tagName === "P" && node.textContent === layered[1]);
+    expect(text).toHaveClass("consent-text");
+    expect(text.textContent).toBe(layered[1]);
+  });
+
+  it("puts the text and the one Agree button in a readable column", async () => {
+    stubWakala(neverAgreed);
+    openApp(homePath);
+    const agree = await screen.findByRole("button", { name: words.consentAgree });
+    const column = agree.closest(".consent-column");
+    expect(column).not.toBeNull();
+    expect(column).toContainElement(screen.getByText(sheet));
+  });
+
+  it("lands on Do Something when the consent screen was opened directly", async () => {
+    stubWakala(neverAgreed);
+    openApp(consentPath);
+    await userEvent.click(await screen.findByRole("button", { name: words.consentAgree }));
+    await waitFor(() => expect(where()).toBe(doSomethingPath));
   });
 
   it("does not ask again once the resident has agreed, wherever they go next", async () => {
@@ -53,7 +99,7 @@ describe("the Consent screen on first opening a hub", () => {
     openApp(homePath);
     await userEvent.click(await screen.findByRole("button", { name: words.consentAgree }));
     const askedBeforeAgreeing = wakala.named("custody_get_my_consent").length;
-    await waitFor(() => expect(where()).toBe(doSomethingPath));
+    await waitFor(() => expect(where()).toBe(homePath));
     expect(screen.queryByRole("heading", { name: words.consentTitle })).toBeNull();
     expect(wakala.named("custody_get_my_consent")).toHaveLength(askedBeforeAgreeing);
   });
