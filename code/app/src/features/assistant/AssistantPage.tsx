@@ -15,6 +15,7 @@ import { EmptyCard } from "../../shared/ui/LoadState";
 import { Markdown } from "../../shared/ui/Markdown";
 import { Shell } from "../../app/Shell";
 import { LimitReached, mcpAssistantClient, type AssistantClient, type LimitSpan } from "./api";
+import { askPlaceholder, assistantName, useAssistantWords } from "./assistantWords";
 import { ConfirmCard, useConfirmation } from "./ConfirmCard";
 import { FormCard } from "./FormCard";
 import { failureReason, slowWords } from "./failureReason";
@@ -26,7 +27,7 @@ import { questionOptions, viewsOf, withIds } from "./results";
 import { keepConversation, keptConversation } from "./session";
 import "./assistant.css";
 
-export const assistantName = "Hub Steward";
+export { askPlaceholder, assistantName, useAssistantWords };
 
 export const unavailableWords = "The assistant is not available yet.";
 
@@ -48,8 +49,6 @@ export const queuedWords = "Queued";
 
 export const unqueueWords = "Remove from the queue";
 
-export const askPlaceholder = "Ask about the backlogs";
-
 export const emptyWords = "I can read the backlogs: issues, steps, tags and what waits on what. In an agency I can also read its records and your open steps, and open a step's form for you. I cannot read anything else.";
 
 export const askPlaceholderAbout = (name: string) => `Ask about ${name}`;
@@ -59,9 +58,10 @@ export const emptyWordsAbout = (name: string) => `Ask about ${name}: bills, hold
 type Phase = "idle" | "working" | "failed";
 
 function Who() {
+  const { name } = useAssistantWords(useCarriedChatAbout());
   return (
     <span className="rm-who">
-      <b>{assistantName}</b>
+      <b>{name}</b>
       <Chip>Agent</Chip>
     </span>
   );
@@ -153,6 +153,7 @@ function Bubbles({ items, phase, current, step, reason, retry, pick, unqueue, as
 export function AssistantPage({ client = mcpAssistantClient, timeoutMs = slowAfter, backlogs = mcpBacklogsClient }: { client?: AssistantClient; timeoutMs?: number; backlogs?: BacklogsClient }) {
   const navigate = useNavigate();
   const about = useCarriedChatAbout();
+  const assistantWords = useAssistantWords(about);
   const model = useLoad(() => client.model(), "assistant/model");
   const [items, setItems] = useState<Item[]>(() => requeueUnanswered(keptConversation().items));
   const [phase, setPhase] = useState<Phase>("idle");
@@ -250,7 +251,7 @@ export function AssistantPage({ client = mcpAssistantClient, timeoutMs = slowAft
     setItems((now) => [...now, { id: last.current, role: "user", content: body, queued: true }]);
   };
   return (
-    <Shell title={assistantName} backLabel={carriedChatFrom() ? "Back" : "Chat"} tabless onBack={() => navigate(carriedChatFrom() || chatListPath())}>
+    <Shell title={assistantWords.name} backLabel={carriedChatFrom() ? "Back" : "Chat"} tabless onBack={() => navigate(carriedChatFrom() || chatListPath())}>
       <AboutLine />
       {unavailable ? <EmptyCard words={unavailableWords} /> : null}
       {!unavailable ? (
@@ -276,7 +277,7 @@ export function AssistantPage({ client = mcpAssistantClient, timeoutMs = slowAft
       ) : null}
       {model.state === "ready" && !unavailable && limit === "" ? (
         <div className="assistant-compose">
-          <Composer placeholder={about ? placeholderFor(about) : askPlaceholder} onSend={send} focusOnArrival={about !== null} />
+          <Composer placeholder={about ? placeholderFor(about) : assistantWords.ask} onSend={send} focusOnArrival={about !== null} />
         </div>
       ) : null}
     </Shell>

@@ -321,6 +321,8 @@ export const words = {
   bkEmpty: "No rules are in force yet.",
   bkLoadFailed: "The Book could not be loaded.",
   bkAnd: "and",
+  assistantAgencyName: "Assistant",
+  assistantAgencyAsk: "Ask about your records or steps",
 } as const;
 
 export const languages = [

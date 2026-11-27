@@ -323,4 +323,6 @@ export const swahili: Words = {
   bkEmpty: "Bado hakuna kanuni zinazotumika.",
   bkLoadFailed: "Kitabu hakikuweza kupakiwa.",
   bkAnd: "na",
+  assistantAgencyName: "Msaidizi",
+  assistantAgencyAsk: "Uliza kuhusu rekodi au hatua zako",
 };

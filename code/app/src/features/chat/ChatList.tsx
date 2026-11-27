@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { assistantName, askPlaceholder } from "../assistant/AssistantPage";
+import { useAssistantWords } from "../assistant/assistantWords";
 import { joinGroupWorkflow } from "../../app/home/workflowScreens";
 import { unreadLabel } from "./unread";
 import "./unread.css";
@@ -16,6 +16,7 @@ type Props = { client?: ChatClient; openRoomId?: string; refreshKey?: number };
 
 export function ChatList({ client = mcpChatClient, openRoomId, refreshKey = 0 }: Props) {
   const navigate = useNavigate();
+  const assistant = useAssistantWords(null);
   const [attempt, setAttempt] = useState(0);
   const rooms = useLoad(() => client.listRooms(), `rooms:${attempt}:${refreshKey}`, undefined, "rooms");
   const empty = rooms.state === "ready" && rooms.data.length === 0;
@@ -23,7 +24,7 @@ export function ChatList({ client = mcpChatClient, openRoomId, refreshKey = 0 }:
   return (
     <>
       <Rows>
-        <ListRow title={assistantName} lead className="room" meta={askPlaceholder} end={<span aria-hidden="true">›</span>} onClick={() => navigate(routes.assistant.path())} />
+        <ListRow title={assistant.name} lead className="room" meta={assistant.ask} end={<span aria-hidden="true">›</span>} onClick={() => navigate(routes.assistant.path())} />
         {rooms.state === "ready"
           ? rooms.data.map((room) => (
               <ListRow

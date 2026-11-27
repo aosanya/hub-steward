@@ -323,4 +323,6 @@ export const magyar: Words = {
   bkEmpty: "Még nincs érvényben lévő szabály.",
   bkLoadFailed: "A könyvet nem sikerült betölteni.",
   bkAnd: "és",
+  assistantAgencyName: "Asszisztens",
+  assistantAgencyAsk: "Kérdezzen a nyilvántartásairól vagy a lépéseiről",
 };

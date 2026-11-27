@@ -4,14 +4,16 @@ import { routes } from "../../app/routes";
 import { Card } from "../../shared/ui/Card";
 import { ListRow, Rows } from "../../shared/ui/ListRow";
 import type { MemberStep } from "../steps/api";
-import { assistantBackWords, type Sheet } from "./results";
+import { useAssistantWords } from "./assistantWords";
+import type { Sheet } from "./results";
 
 export const stepPathOf = (step: { id: string; orderId?: string }) => routes.step.path({ stepId: step.id }, step.orderId ? { order: step.orderId } : undefined);
 
 export const useOpenStep = () => {
   const navigate = useNavigate();
   const here = useLocation();
-  return (step: { id: string; orderId?: string }) => navigate(stepPathOf(step), { state: { from: { path: here.pathname + here.search, title: assistantBackWords } } });
+  const { name } = useAssistantWords(null);
+  return (step: { id: string; orderId?: string }) => navigate(stepPathOf(step), { state: { from: { path: here.pathname + here.search, title: name } } });
 };
 
 export function SheetCards({ sheet }: { sheet: Sheet }) {

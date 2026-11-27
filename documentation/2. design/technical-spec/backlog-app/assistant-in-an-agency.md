@@ -1,8 +1,8 @@
 # The assistant in an agency
 
-Chat > Hub Steward reads the hub's backlogs. For a person who is seated in an agency it also reads the agency's own work, so it can answer "which tenders are open?", "what is the budget of the water tariff review?" and "what must I do next?" from the agency's data.
+Chat > the assistant reads the hub's backlogs. For a person who is seated in an agency it also reads the agency's own work, so it can answer "which tenders are open?", "what is the budget of the water tariff review?" and "what must I do next?" from the agency's data.
 
-The code is in `hub-steward/code/app/src/features/assistant/` (`agencyReads.ts`, `AgencyResults.tsx`, `FormCard.tsx`, the agency branch of `api.ts`). The tests are `agencyReads.test.ts`, `agencyResults.test.tsx`, `agencyForm.test.tsx` and `agencyWrite.test.tsx` in the same folder.
+The code is in `hub-steward/code/app/src/features/assistant/` (`agencyReads.ts`, `AgencyResults.tsx`, `FormCard.tsx`, the agency branch of `api.ts`). The tests are `agencyWording.test.tsx`, `agencyReads.test.ts`, `agencyResults.test.tsx`, `agencyForm.test.tsx` and `agencyWrite.test.tsx` in the same folder.
 
 ## What it can do
 
@@ -19,6 +19,12 @@ The code is in `hub-steward/code/app/src/features/assistant/` (`agencyReads.ts`,
 The hub gives each person only the tools their role allows, so the assistant offers the agency reads that are in the person's own tool list and nothing else. A person whose list holds none of them gets the backlog assistant unchanged. A row is shown only if the hub returned it, so the assistant never shows what the person's role may not view.
 
 When the agency reads are offered the prompt swaps the sentence that says the assistant can read only the backlogs for one that names what the tools return, and adds the agency lines.
+
+## What the screen calls it
+
+The test is the same as for the tools: the person's own tool list. For a person whose list holds the agency reads, the Chat list row and the assistant page name the assistant "Assistant" and the writing box reads "Ask about your records or steps". The back label of a step opened from the results carries the same name. For a person whose list holds none of them the screen keeps the board words, "Hub Steward" and "Ask about the backlogs". A conversation about one subject (a resident, a bill) keeps the board name too, because its prompt speaks as the Hub Steward.
+
+The words come from the language table (`assistantAgencyName` and `assistantAgencyAsk` in English, Swahili and Hungarian). Until the tool list has loaded the screen shows the board words; the list is kept after its first load, so it changes once at most. `assistantWords.ts` holds the board words and the one hook, `useAssistantWords`, that the page, the Chat list and the step back label share. The tests are `agencyWording.test.tsx` and `chat/assistantRow.test.tsx`.
 
 ## Two parts that run in the app
 
