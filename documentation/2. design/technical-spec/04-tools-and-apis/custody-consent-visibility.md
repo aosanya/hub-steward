@@ -21,6 +21,8 @@ A resident holds four of the six tools, through the role `resident_<agency>` tha
 
 `custody_list_consent_versions` (`custody.consent_version.list`) and `custody_publish_consent_version` (`custody.consent_text.publish`) stay with the owner and with an agent whose agency role holds the matching permission.
 
+A resident whose group role holds other permissions keeps the four: `moduleVisibility` in `module_mounts.go` adds the custody module to what such a resident sees, so the tool list does not hide the consent tools behind the role's own permissions (ISS-111).
+
 The four are `residentCustodyConsentActions` in `membership.go`, added to `residentActions` in `resident_grants.go`. They are seeded on the resident role at start-up and when a resident is admitted.
 
 ## The permissions catalog

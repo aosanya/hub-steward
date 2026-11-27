@@ -108,7 +108,8 @@ func (d *Deps) moduleVisibility(ctx context.Context, reg agencies.Registry, inst
 			return nil, err
 		}
 		if len(codes) > 0 {
-			return anyPermissionUnder(codes), nil
+			held := anyPermissionUnder(codes)
+			return func(code string) bool { return held(code) || residentConsentModule(code) }, nil
 		}
 	}
 	if d.Permissions == nil {
@@ -138,6 +139,8 @@ func seatedModuleVisibility(codes []string) func(code string) bool {
 }
 
 var seatedMayModule = anyActionUnder(seatedMayActions)
+
+var residentConsentModule = anyActionUnder(residentCustodyConsentActions)
 
 func selfServiceModule(code string) bool {
 	return slices.Contains(seatedToolModules, code) || seatedMayModule(code)
