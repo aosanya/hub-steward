@@ -178,6 +178,61 @@ describe("a step of a workflow with a subject record", () => {
   });
 });
 
+const handOver: MemberStep = {
+  ...goOrNoGo,
+  id: "s-hand",
+  title: "Hand over",
+  formName: "Hand over",
+  state: "waiting",
+  orderId: "o-2",
+  questions: [
+    { prompt: "Tender title", answerType: "free_text", helper: "", required: true },
+    { prompt: "Outcome", answerType: "single_choice", helper: "", required: true, options: ["Won", "Lost", "Withdrawn"] },
+    { prompt: "Project title", answerType: "free_text", helper: "" },
+    { prompt: "Note", answerType: "free_text", helper: "" },
+  ],
+};
+
+const withOutcome = {
+  ...tenders,
+  questions: [...tenders.questions, { prompt: "Outcome", answer_type: "single_choice", required: false, options: ["Open", "Closed"] }],
+};
+
+const openTender = () => liveRecordsHub({ records: [withOutcome], rows: { "RC-1": [{ id: "r1", answers: { "Tender title": "Bridge", Outcome: "Open" } }] as FakeRow[] } });
+
+describe("a subject step that asks a question with the same words as a field of its subject", () => {
+  beforeEach(() => {
+    openTender();
+  });
+
+  it("asks its own question and still does not ask the subject's title", async () => {
+    await show(clientOf([handOver]), "s-hand", "o-2");
+    expect(await screen.findByText("Bridge")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Won" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Lost" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Withdrawn" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Project title")).toBeInTheDocument();
+    expect(screen.getByLabelText("Note")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tender title")).not.toBeInTheDocument();
+  });
+
+  it("sends the answer to its own question with the others", async () => {
+    const submit = vi.fn(async (..._given: Parameters<StepsClient["submit"]>) => ({ done: true, next: null, orderId: "o-2" }));
+    await show(clientOf([handOver], submit), "s-hand", "o-2");
+    await userEvent.click(await screen.findByRole("radio", { name: "Won" }));
+    await userEvent.type(screen.getByLabelText("Project title"), "Bridge works");
+    await userEvent.type(screen.getByLabelText("Note"), "Signed");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(submit).toHaveBeenCalled());
+    expect(submit.mock.calls[0][1]).toEqual({ Outcome: "Won", "Project title": "Bridge works", Note: "Signed" });
+  });
+
+  it("keeps the earlier answer of its own question when the step is sent back", async () => {
+    await show(clientOf([{ ...handOver, sentBack: { reason: "Check the note", roleName: "Practice Director", at: sentBackAt, answers: { Outcome: "Lost" } } }]), "s-hand", "o-2");
+    expect(await screen.findByRole("radio", { name: "Lost" })).toBeChecked();
+  });
+});
+
 const closedWords = [
   ["en", "This task has closed."],
   ["sw", "Kazi hii imefungwa."],
