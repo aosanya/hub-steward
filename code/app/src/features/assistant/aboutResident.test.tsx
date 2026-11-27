@@ -157,10 +157,11 @@ describe("the writing box of the assistant is white", () => {
   const css = readFileSync(resolve(__dirname, "assistant.css"), "utf8");
   const rule = (selector: string) => css.split("\n").find((line) => line.includes(selector)) ?? "";
 
-  it("paints the strip and the field with the surface token the cards use, keeping the field's border", () => {
+  it("paints the strip with the surface token the cards use and the field with the field token, keeping the field's border", () => {
+    const rooms = readFileSync(resolve(__dirname, "../chat/rooms/rooms.css"), "utf8").split("\n").find((line) => line.startsWith(".rm-field {")) ?? "";
     expect(rule(".assistant-compose .rm-composer")).toMatch(/background:\s*var\(--surface\)/);
-    expect(rule(".assistant-compose .rm-field")).toMatch(/background:\s*var\(--surface\)/);
-    expect(rule(".assistant-compose .rm-field")).not.toMatch(/border:\s*0|border:\s*none/);
+    expect(rooms).toMatch(/background:\s*var\(--field\)/);
+    expect(rooms).not.toMatch(/border:\s*0|border:\s*none/);
   });
 
   it("sets no font size in pixels", () => {

@@ -8,6 +8,7 @@
   --bg: #EDF0EC;
   --bg-alt: #E3E8E3;
   --surface: #FBFCFA;
+  --field: #FFFFFF;
   --content: 1rem;
   --ink: #1B2430;
   --ink-soft: #3D4652;
@@ -30,6 +31,7 @@
     --bg: #12161C;
     --bg-alt: #171C24;
     --surface: #1B222B;
+    --field: #1B222B;
     --ink: #E7E9E4;
     --ink-soft: #A7B0B8;
     --line: rgba(231, 233, 228, 0.16);
