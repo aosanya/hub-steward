@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("listCountedTags", () => {
-  it("reads GET tags with counts of the hub with the session cookie and returns each tag with its group and row counts", async () => {
+  it("reads GET tags with counts of the hub with the session cookie and returns each tag with its group, row and backlog counts", async () => {
     const fetchMock = stubFetch(
       reply(200, {
         items: [
@@ -25,8 +25,8 @@ describe("listCountedTags", () => {
     );
 
     expect(await listCountedTags("siaya")).toEqual([
-      { id: "t0", name: "all", system: true, groups: 2, rows: 0 },
-      { id: "t1", name: "siaya", system: false, groups: 1, rows: 31 },
+      { id: "t0", name: "all", system: true, groups: 2, rows: 0, backlogs: 0 },
+      { id: "t1", name: "siaya", system: false, groups: 1, rows: 31, backlogs: 2 },
     ]);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://wakala.test/instances/siaya/tags?counts=true",
@@ -37,7 +37,7 @@ describe("listCountedTags", () => {
   it("reads a tag nothing carries, or a count that is missing, as zero", async () => {
     stubFetch(reply(200, { items: [{ id: "t2", name: "pilot", groups: 0 }] }));
 
-    expect(await listCountedTags("siaya")).toEqual([{ id: "t2", name: "pilot", system: false, groups: 0, rows: 0 }]);
+    expect(await listCountedTags("siaya")).toEqual([{ id: "t2", name: "pilot", system: false, groups: 0, rows: 0, backlogs: 0 }]);
   });
 
   it("reads a reply with no items as no tag", async () => {

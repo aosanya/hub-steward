@@ -81,7 +81,7 @@ describe("the Tags tab of Groups", () => {
     expect(titles()).toEqual(["all", "pilot", "siaya"]);
   });
 
-  it("opens a tag that groups and rows carry to how many of each", async () => {
+  it("opens a tag that groups, rows and backlogs carry to how many of each", async () => {
     showTags();
     await screen.findByText("siaya");
 
@@ -89,9 +89,10 @@ describe("the Tags tab of Groups", () => {
 
     expect(valueOf(siaya, "Groups")).toHaveTextContent("1");
     expect(valueOf(siaya, "Rows")).toHaveTextContent("31");
+    expect(valueOf(siaya, "Backlogs")).toHaveTextContent("2");
   });
 
-  it("opens a tag nothing carries to no group and no row", async () => {
+  it("opens a tag nothing carries to no group, no row and no backlog", async () => {
     showTags();
     await screen.findByText("pilot");
 
@@ -99,9 +100,10 @@ describe("the Tags tab of Groups", () => {
 
     expect(valueOf(pilot, "Groups")).toHaveTextContent("0");
     expect(valueOf(pilot, "Rows")).toHaveTextContent("0");
+    expect(valueOf(pilot, "Backlogs")).toHaveTextContent("0");
   });
 
-  it("marks all as the system tag that reaches every row", async () => {
+  it("marks all as the system tag that reaches every row and every backlog", async () => {
     showTags();
     await screen.findByText("siaya");
 
@@ -110,6 +112,7 @@ describe("the Tags tab of Groups", () => {
     expect(all.getByText("System")).toHaveClass("tag", "mute");
     expect(valueOf(all, "Groups")).toHaveTextContent("2");
     expect(valueOf(all, "Rows")).toHaveTextContent("Every row");
+    expect(valueOf(all, "Backlogs")).toHaveTextContent("Every backlog");
   });
 
   it("keeps the tags whose name has the words typed", async () => {
