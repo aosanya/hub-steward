@@ -1,6 +1,6 @@
 import { reasonOf, rest } from "../wakala/rest";
 
-export type CountedTag = { id: string; name: string; system: boolean; groups: number; rows: number };
+export type CountedTag = { id: string; name: string; system: boolean; groups: number; rows: number; backlogs: number };
 
 type Item = Record<string, unknown>;
 
@@ -14,6 +14,7 @@ const countedTagOf = (item: Item): CountedTag => ({
   system: item.system === true,
   groups: countOf(item, "groups"),
   rows: countOf(item, "rows"),
+  backlogs: countOf(item, "backlogs"),
 });
 
 export const listCountedTags = async (hubId: string): Promise<CountedTag[]> => {

@@ -41,6 +41,7 @@ function TagCard({ tag }: { tag: CountedTag }) {
         pairs={[
           [t("tags.groups"), String(tag.groups)],
           [t("tags.rows"), tag.system ? t("tags.everyRow") : String(tag.rows)],
+          [t("tags.backlogs"), tag.system ? t("tags.everyBacklog") : String(tag.backlogs)],
         ]}
       />
     </Card>
