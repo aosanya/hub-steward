@@ -5,7 +5,7 @@ import { useLanguage } from "../../shared/language/language";
 import { Button } from "../../shared/ui/Button";
 import { EmptyCard, LoadFailed, LoadingLine } from "../../shared/ui/LoadState";
 import { openAgencyId } from "../../shared/wakala/openAgency";
-import { loadDeclaredRows, rowTitleOf, type DeclaredRecord, type DeclaredRow } from "../menu/declaredRecord";
+import { loadDeclaredRows, rowTitleOf, shownAnswerOf, type DeclaredRecord, type DeclaredRow } from "../menu/declaredRecord";
 import { HomeForThis } from "./HomeForThis";
 import { HomeRowActs } from "./HomeRowActs";
 import { HomeRowFacts } from "./HomeRowFacts";
@@ -19,7 +19,7 @@ import { rowStepsOf, singularOf } from "./homeRowSteps";
 
 type Props = { route: HomeRecordRoute; record: DeclaredRecord; where: { question: string; operator: string; value: string }[] | null; title: string; declared: HomeNode[]; facts: HomeFacts };
 
-const columnsOf = (record: DeclaredRecord) => record.questions.slice(0, 3).map((question) => question.prompt);
+const columnsOf = (record: DeclaredRecord) => record.questions.slice(0, 3);
 
 function Detail({ route, record, row, position, title, declared, facts }: { route: HomeRecordRoute; record: DeclaredRecord; row: DeclaredRow; position: number; title: string; declared: HomeNode[]; facts: HomeFacts }) {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ export function HomeRecordTable({ route, record, where, title, declared, facts }
               <thead>
                 <tr>
                   {columns.map((column) => (
-                    <th key={column}>{column}</th>
+                    <th key={column.prompt}>{column.prompt}</th>
                   ))}
                 </tr>
               </thead>
@@ -77,7 +77,7 @@ export function HomeRecordTable({ route, record, where, title, declared, facts }
                     }}
                   >
                     {columns.map((column, at) => (
-                      <td key={column}>{(row.answers[column] ?? "") || (at === 0 ? rowTitleOf(record, row, index + 1) : "")}</td>
+                      <td key={column.prompt}>{shownAnswerOf(column, row) || (at === 0 ? rowTitleOf(record, row, index + 1) : "")}</td>
                     ))}
                   </tr>
                 ))}

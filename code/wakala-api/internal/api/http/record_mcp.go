@@ -29,7 +29,7 @@ func liveRecordToolActions() map[string]string {
 	}
 }
 
-const listLiveRecordRowsDescription = "The current rows of one live record, oldest first, as the caller may see them: the role that adds rows to the record sees all of them, anyone else only the rows that name them, so a lead who searches a pool must hold the record's adding role (the record's viewer role is not read here). Read one row with row_id: the call is refused with row_id is not a current row when that row is not listed for the caller, because it is not current, the assumed group does not reach it or the caller may view no field of the record. Narrow to one group order with order_id, or to the rows whose person-picked question holds one actor id with answer_actor_id. history true reads the rows that a replacing row corrected and the rows a Delete workflow retired (deleted true, with deleted_by, deleted_reason and deleted_on); retired rows are not in the current list. where narrows by answers: a list of at most 20 {question, operator, value}, every one of which must hold, each value at most 200 characters; operators are is, is_not, contains, more_than, less_than, on_or_before and on_or_after, in any letter case. On a multi-select question, whose options a row keeps joined with a semicolon and a space, is and contains both hold when the answer has the value as one whole option (case ignored, a piece of an option does not count), is_not holds when it does not, and a value that holds a semicolon is refused; on any other question is and is_not compare the whole answer and contains matches a piece of the text. more_than and less_than need a number or currency question; on_or_before and on_or_after need a date question, compare written days (2027-03-01) and include the day itself. A condition that names no question of the record, uses an operator the question cannot answer, or cannot be read is refused with its number."
+const listLiveRecordRowsDescription = "The current rows of one live record, oldest first, as the caller may see them: the role that adds rows to the record sees all of them, anyone else only the rows that name them, so a lead who searches a pool must hold the record's adding role (the record's viewer role is not read here). Read one row with row_id: the call is refused with row_id is not a current row when that row is not listed for the caller, because it is not current, the assumed group does not reach it or the caller may view no field of the record. Narrow to one group order with order_id, or to the rows whose person-picked question holds one actor id with answer_actor_id. history true reads the rows that a replacing row corrected and the rows a Delete workflow retired (deleted true, with deleted_by, deleted_reason and deleted_on); retired rows are not in the current list. where narrows by answers: a list of at most 20 {question, operator, value}, every one of which must hold, each value at most 200 characters; operators are is, is_not, contains, more_than, less_than, on_or_before and on_or_after, in any letter case. On a multi-select question, whose options a row keeps joined with a semicolon and a space, is and contains both hold when the answer has the value as one whole option (case ignored, a piece of an option does not count), is_not holds when it does not, and a value that holds a semicolon is refused; on any other question is and is_not compare the whole answer and contains matches a piece of the text. more_than and less_than need a number or currency question; on_or_before and on_or_after need a date question, compare written days (2027-03-01) and include the day itself. A condition that names no question of the record, uses an operator the question cannot answer, or cannot be read is refused with its number. people names each person a listed row picks, by actor id."
 
 type rowCondition struct {
 	Question string `json:"question" jsonschema:"the prompt of one of the record's questions, as agency_list_live_records names it"`
@@ -49,6 +49,11 @@ type listLiveRecordRowsParams struct {
 	ActorID    string         `json:"answer_actor_id,omitempty" jsonschema:"only the rows where a person-picked question (a single choice picked from a list such as members) holds this actor id"`
 	History    bool           `json:"history,omitempty" jsonschema:"true reads the rows that were corrected by a replacing row and the retired ones instead of the current ones"`
 	Where      []rowCondition `json:"where,omitempty" jsonschema:"conditions on the answers, every one of which must hold; only the rows that meet them are returned"`
+}
+
+type listLiveRecordRowsResult struct {
+	Items  []agencymodels.RecordRow `json:"items" jsonschema:"the matching items"`
+	People map[string]string        `json:"people,omitempty" jsonschema:"the name of each person a listed row picks, by actor id, for the fields the caller may view"`
 }
 
 type addLiveRecordRowParams struct {
@@ -88,12 +93,12 @@ func (d *Deps) mcpListLiveRecords(ctx context.Context, _ *mcp.CallToolRequest, p
 	return textResult("Found %d live record(s)", len(out)), agencymcp.ListResult[liveRecord]{Items: out}, nil
 }
 
-func (d *Deps) mcpListLiveRecordRows(ctx context.Context, _ *mcp.CallToolRequest, p listLiveRecordRowsParams) (*mcp.CallToolResult, agencymcp.ListResult[agencymodels.RecordRow], error) {
-	out, err := d.liveRowsOf(ctx, p.InstanceID, p.RecordCode, rowRead{RowID: p.RowID, OrderID: p.OrderID, ActorID: p.ActorID, History: p.History, Where: p.Where})
+func (d *Deps) mcpListLiveRecordRows(ctx context.Context, _ *mcp.CallToolRequest, p listLiveRecordRowsParams) (*mcp.CallToolResult, listLiveRecordRowsResult, error) {
+	shown, err := d.liveRowsOf(ctx, p.InstanceID, p.RecordCode, rowRead{RowID: p.RowID, OrderID: p.OrderID, ActorID: p.ActorID, History: p.History, Where: p.Where})
 	if err != nil {
-		return nil, agencymcp.ListResult[agencymodels.RecordRow]{}, err
+		return nil, listLiveRecordRowsResult{}, err
 	}
-	return textResult("Found %d row(s)", len(out)), agencymcp.ListResult[agencymodels.RecordRow]{Items: out}, nil
+	return textResult("Found %d row(s)", len(shown.rows)), listLiveRecordRowsResult{Items: shown.rows, People: d.peopleNamedInRows(ctx, p.InstanceID, shown)}, nil
 }
 
 func (d *Deps) mcpAddLiveRecordRow(ctx context.Context, _ *mcp.CallToolRequest, p addLiveRecordRowParams) (*mcp.CallToolResult, agencymodels.RecordRow, error) {

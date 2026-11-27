@@ -1,5 +1,6 @@
 import { loadLiveRecords, loadLiveRows, recordWithKey, textOf, type Raw } from "../../shared/wakala/liveRecords";
 import { recordRowsOf, type RecordRow } from "./liveRecordRows";
+import { unnamedPerson } from "./sections/settings/personLabel";
 import type { RecordFormField } from "./RecordRowForm";
 
 export type Condition = { question: string; operator: string; value: string | { row: string } };
@@ -10,7 +11,7 @@ export type Question = { prompt: string; answerType: string; required: boolean; 
 
 export type DeclaredRecord = { key: string; name: string; canAdd: boolean; workflowId: string; questions: Question[] };
 
-export type DeclaredRow = { id: string; orderId: string; answers: Record<string, string> };
+export type DeclaredRow = { id: string; orderId: string; answers: Record<string, string>; people: Record<string, string> };
 
 const unsupportedAnswerTypes = ["photo", "file", "time_range", "address"];
 
@@ -30,10 +31,14 @@ const declaredOf = (raw: Raw): DeclaredRecord => ({
   questions: (Array.isArray(raw.questions) ? (raw.questions as Raw[]).map(questionOf) : []).filter((question) => question.prompt !== ""),
 });
 
+const wordsIn = (held: unknown): Record<string, string> =>
+  Object.fromEntries(Object.entries((held ?? {}) as Raw).map(([name, value]) => [name, typeof value === "string" || typeof value === "number" ? String(value).trim() : ""]));
+
 const rowOf = (row: Raw): DeclaredRow => ({
   id: textOf(row.id),
   orderId: textOf(row.order_id),
-  answers: Object.fromEntries(Object.entries((row.answers ?? {}) as Raw).map(([prompt, answer]) => [prompt, typeof answer === "string" || typeof answer === "number" ? String(answer).trim() : ""])),
+  answers: wordsIn(row.answers),
+  people: wordsIn(row.people),
 });
 
 export const loadDeclaredRecord = async (key: string): Promise<DeclaredRecord | null> => {
@@ -120,11 +125,17 @@ export const titlePromptOf = (record: DeclaredRecord) => record.questions[0]?.pr
 
 export const metaPromptsOf = (record: DeclaredRecord) => record.questions.slice(1, 3).map((question) => question.prompt);
 
+export const shownAnswerOf = (question: Question, row: DeclaredRow) => {
+  const answer = row.answers[question.prompt] ?? "";
+  if (answer === "" || question.optionsFrom !== "members") return answer;
+  return row.people[answer] || unnamedPerson;
+};
+
 export const rowTitleOf = (record: DeclaredRecord, row: DeclaredRow, position?: number) =>
-  record.questions.map((question) => row.answers[question.prompt] ?? "").find((answer) => answer !== "") ?? [record.name, position].filter((part) => part !== undefined).join(" ");
+  record.questions.map((question) => shownAnswerOf(question, row)).find((answer) => answer !== "") ?? [record.name, position].filter((part) => part !== undefined).join(" ");
 
 export const listRowsOf = (record: DeclaredRecord, rows: DeclaredRow[]): RecordRow[] => {
-  const raw = rows.map((row) => ({ id: row.id, answers: row.answers }));
+  const raw = rows.map((row) => ({ id: row.id, answers: Object.fromEntries(record.questions.map((question) => [question.prompt, shownAnswerOf(question, row)])) }));
   const meta = recordRowsOf(raw, titlePromptOf(record), metaPromptsOf(record));
   return rows.map((row, index) => ({ ...meta[index], title: rowTitleOf(record, row, index + 1) }));
 };

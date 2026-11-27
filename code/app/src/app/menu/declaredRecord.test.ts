@@ -70,7 +70,7 @@ describe("the twelve answer types of a record's questions", () => {
   });
 
   it("turns a placeholder into the tapped row's answer and says so when the row has none", () => {
-    const row = { id: "p1", orderId: "", answers: { Title: "Alpha" } };
+    const row = { id: "p1", orderId: "", answers: { Title: "Alpha" }, people: {} };
     expect(resolveWhere([{ question: "Project", operator: "is", value: { row: "Title" } }], row)).toEqual([{ question: "Project", operator: "is", value: "Alpha" }]);
     expect(resolveWhere([{ question: "Project", operator: "is", value: { row: "Nope" } }], row)).toBeNull();
     expect(resolveWhere([{ question: "Village", operator: "is", value: "Alego" }], null)).toEqual([{ question: "Village", operator: "is", value: "Alego" }]);

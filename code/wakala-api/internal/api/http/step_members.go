@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"slices"
 	"sort"
 
 	agencymodels "github.com/aosanya/mwanachama-backend-agency/models"
@@ -63,6 +64,18 @@ func (d *Deps) withMembers(ctx context.Context, instanceID string, listed openSt
 		listed.Items[i].Members = choices
 	}
 	return listed, nil
+}
+
+func (d *Deps) peopleNamedInRows(ctx context.Context, instanceID string, shown rowsShown) map[string]string {
+	var ids []string
+	for _, row := range shown.rows {
+		for _, q := range shown.record.Questions {
+			if id := answerOf(row.Answers, q); picksAPerson(q) && id != "" && !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return d.namesOfPeople(ctx, instanceID, ids)
 }
 
 func (d *Deps) peopleNamedInRecords(ctx context.Context, instanceID string, records []agencymodels.Record) (map[string]string, error) {

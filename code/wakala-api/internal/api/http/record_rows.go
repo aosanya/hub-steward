@@ -385,37 +385,42 @@ func (d *Deps) liveRecordsOf(ctx context.Context, instanceID string) ([]liveReco
 	return out, nil
 }
 
-func noRowsShown(record agencymodels.Record, read rowRead) ([]agencymodels.RecordRow, error) {
-	if read.RowID == "" {
-		return []agencymodels.RecordRow{}, nil
-	}
-	return nil, badRowError("row_id is not a current row of " + record.Name)
+type rowsShown struct {
+	record agencymodels.Record
+	rows   []agencymodels.RecordRow
 }
 
-func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, read rowRead) ([]agencymodels.RecordRow, error) {
+func noRowsShown(record agencymodels.Record, read rowRead) (rowsShown, error) {
+	if read.RowID == "" {
+		return rowsShown{record: record, rows: []agencymodels.RecordRow{}}, nil
+	}
+	return rowsShown{}, badRowError("row_id is not a current row of " + record.Name)
+}
+
+func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, read rowRead) (rowsShown, error) {
 	if err := d.requireAgentMay(ctx, instanceID, listLiveRecordRowsAction); err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	reg := d.Registry
 	m, err := agencyOfAnyone(ctx, reg, instanceID)
 	if err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	draftID, err := liveDraftOf(ctx, m)
 	if err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	record, err := liveRecordByCode(ctx, m, draftID, recordCode)
 	if err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	constraints, err := constraintsOf(record, read.Where)
 	if err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	reach, err := d.rowReachOfCaller(ctx, instanceID)
 	if err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	if reach.reachesNoRow() || !d.callerMayDoRow(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction, anyFieldOfRecord, nil) {
 		return noRowsShown(record, read)
@@ -423,24 +428,24 @@ func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, re
 	seen := d.questionsHeldFor(ctx, instanceID, m, record, mwanachamaagency.RecordViewAction)
 	hidden := questionsOutside(record.Questions, seen)
 	if err := refuseHiddenConditions(constraints, hidden); err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	if read.ActorID != "" {
 		if err := refuseHiddenPeople(record, seen); err != nil {
-			return nil, err
+			return rowsShown{}, err
 		}
 	}
 	seenRecord := record
 	seenRecord.Questions = seen
 	drafts, err := draftsOfEveryPublication(ctx, m)
 	if err != nil {
-		return nil, err
+		return rowsShown{}, err
 	}
 	var every []agencymodels.RecordRow
 	for _, id := range drafts {
 		found, err := m.ListRecordRows(ctx, id, mwanachamaagency.RecordRowFilter{RecordCode: record.Code, OrderID: read.OrderID, Tags: reach.listTags(), IncludeRetired: true})
 		if err != nil {
-			return nil, err
+			return rowsShown{}, err
 		}
 		every = append(every, found...)
 	}
@@ -460,7 +465,7 @@ func (d *Deps) liveRowsOf(ctx context.Context, instanceID, recordCode string, re
 		return noRowsShown(record, read)
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].CreatedAt < rows[j].CreatedAt })
-	return rows, nil
+	return rowsShown{record: record, rows: rows}, nil
 }
 
 func (d *Deps) addLiveRow(ctx context.Context, instanceID, recordCode string, req recordRowRequest) (agencymodels.RecordRow, error) {
@@ -594,12 +599,12 @@ func (d *Deps) listLiveRecordRows(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	read := rowRead{RowID: r.URL.Query().Get("row_id"), OrderID: r.URL.Query().Get("order_id"), ActorID: r.URL.Query().Get("answer_actor_id"), History: r.URL.Query().Get("history") == "true"}
-	rows, err := d.liveRowsOf(r.Context(), r.PathValue("instanceID"), r.PathValue("recordCode"), read)
+	shown, err := d.liveRowsOf(r.Context(), r.PathValue("instanceID"), r.PathValue("recordCode"), read)
 	if err != nil {
 		writeRecordErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, rows)
+	writeJSON(w, http.StatusOK, shown.rows)
 }
 
 func callerIsPlatformOwner(ctx context.Context, reg agencies.Registry, instanceID string) bool {

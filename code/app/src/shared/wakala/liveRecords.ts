@@ -39,8 +39,11 @@ export const answersByPrompt = (record: Raw, row: Raw): Raw => {
 export const answersByKey = (record: Raw, answers: Record<string, string>): Record<string, string> =>
   Object.fromEntries(Object.entries(answers).map(([prompt, answer]) => [fieldKeyOf(record, prompt) || prompt, answer]));
 
-export const loadLiveRows = async (record: Raw, args: Raw = {}): Promise<Raw[]> =>
-  itemsOf(await callTool("", liveRecordRowsTool, { record_code: textOf(record.key), ...args })).map((row) => ({ ...row, answers: answersByPrompt(record, row) }));
+export const loadLiveRows = async (record: Raw, args: Raw = {}): Promise<Raw[]> => {
+  const reply = await callTool("", liveRecordRowsTool, { record_code: textOf(record.key), ...args });
+  const people = (reply as Raw | null)?.people;
+  return itemsOf(reply).map((row) => ({ ...row, answers: answersByPrompt(record, row), ...(isObject(people) ? { people } : {}) }));
+};
 
 export const addLiveRow = (record: Raw, answers: Record<string, string>, more: Raw = {}) =>
   callTool("", addLiveRecordRowTool, { record_code: textOf(record.key), answers: answersByKey(record, answers), ...more });
