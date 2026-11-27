@@ -7,7 +7,7 @@ The one-off, re-runnable command that gives every backlog that existed before re
 | Step | Result | If it ran before |
 |---|---|---|
 | The holders | For each backlog with steps, the groups that hold it today: the Product owner group, which holds every backlog with Can edit, and every group with a grant on it, a stored Can see grant included. A group that is gone from the directory or disabled holds nothing (D54) | The same |
-| The tags | The tags of those groups, each once | The same |
+| The tags | The tags of those groups, each once, without the system tag `all`: only the add route gives `all` to a backlog (F7, HUB25, commit 011f8f6d) | The same |
 | The plan | For each backlog, the tags it carries and the tags of its holders it does not carry yet | The tags it took are carried now, so nothing is missing |
 | The apply | Each missing tag is added through the sibling's add-a-tag call (`AddBacklogTagAs`), the same call an editor uses | Nothing is added |
 
@@ -43,4 +43,4 @@ The hub takes the sibling at v0.9.0, which refuses a new Can see grant and leave
 
 ## Running it
 
-The tests are `internal/api/http/backlog_tag_cleanup_test.go` and run on the memory backend. The dev, QA and demo databases are shared and live: the dry run is read on the dev Instance and shown to the owner, and the apply is called only by the owner of that Instance, after a backup of the database, and before the hub turns the reach check on (ISS-222).
+The tests are `internal/api/http/backlog_tag_cleanup_test.go` and `internal/api/http/backlog_no_system_tag_test.go`, and run on the memory backend. The dev, QA and demo databases are shared and live: the dry run is read on the dev Instance and shown to the owner, and the apply is called only by the owner of that Instance, after a backup of the database, and before the hub turns the reach check on (ISS-222).

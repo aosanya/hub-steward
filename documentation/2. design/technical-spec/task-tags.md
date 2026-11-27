@@ -76,7 +76,7 @@ Of the 158 operations, 95 carry the caller as `requester_id` and 63 carry none.
 | A catalogue permission per action | `api/http/group_role_access.go` (`taskPermissioned`), `api/http/agent_permissions.go` (`agentPermissioned`) | An agent or a resident needs a role whose permissions allow the route's action: `task.read`, `task.edit`, `backlog.manage` |
 | Backlog access by group | Sibling `backlog_access.go`, `backlog_access_list.go`, `backlog_access_reads.go` | Each backlog gives a group see, move or edit. The caller holds the highest level of any of their groups. With no grant and no owner group set, every backlog is visible. An issue is seen when its backlog is |
 | The groups the caller holds | `agencies/backlog_access.go` (`assumedGroupsIn`, wired by `UseGroups` in `agencies/registry.go`) | The assumed group of the session or key only (D33, D40). Built (ISS-222) |
-| The reach tags of the caller | `agencies/backlog_access.go` (`AssumedGroupTags`, wired by `UseGroupTags`) | The tag ids of the assumed group; the system tag is passed as the sibling's `all`. No assumed group gives no tags and so no backlog (D32). Built (ISS-222) |
+| The reach tags of the caller | `agencies/backlog_access.go` (`AssumedGroupTags`, wired by `UseGroupTags`) | The tag ids of the assumed group; the system tag is passed as the sibling's `all`. No assumed group gives no tags and so no backlog (D32). Built (ISS-222). The tags a new backlog takes leave the system tag out (F7, HUB25) |
 | The owner | Gone (ISS-222, sibling v0.9.0) | The platform owner has no pass: the owner reaches what the assumed group reaches (D42, F3) |
 | No caller | `backlog_access.go` (`backlogVisibility`) | An empty requester id sees everything. The hub's own jobs of section 1.3 use it |
 | Can move | `backlog_access_writes.go` (`requireMoveOn`, `requireMoveOnTask`) | Create, update, patch and the moves need Can move on the backlog |
@@ -278,6 +278,10 @@ The hub takes the sibling at v0.9.0 and wires `UseGroupTags(AssumedGroupTags)` b
 The hub's admission to the module (`taskManagerAdmitted`, through `agencies.GroupHoldsBacklogAccess`) counts a backlog that carries one of the assumed group's own tags as it counted a `see` grant before; the sibling refuses a `see` grant now. Reaching only through `all` does not admit a resident with no `task.read` role; that point is hub question Q-32.
 
 Tests: `code/wakala-api/internal/api/http/board_reach_test.go`.
+
+### Neither a new backlog nor the cleanup gives `all` (HUB25)
+
+F7 holds on both paths that tag a backlog without a person choosing the tag. A new backlog takes the tags of its maker's assumed group without the system tag: a group that carries `all` and `emea` gives `emea` only, and a group that carries only `all` gives none, while its people still reach the backlog through `all`. The sibling stamps a new backlog with the same tags it reads for reach, so the hub board (`limitedBoard.CreateBacklogAs` in `agencies/backlog_access.go`) marks the context of a create, and `AssumedGroupTags` drops the system tag for that call only. The backlog tag cleanup of issue 6 (`tagIDsOfGroups`) leaves the system tag out of the tags it plans and gives. Commit 011f8f6d; tests in `code/wakala-api/internal/api/http/backlog_no_system_tag_test.go`.
 
 ## Open
 
