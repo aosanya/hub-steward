@@ -48,6 +48,25 @@ func TestSubjectRowEdit_AChildRowIsEditedAfterItsSubjectRowIsEdited(t *testing.T
 	}
 }
 
+func TestSubjectRowEdit_AChildRowMadeBeforeARepublishIsEdited(t *testing.T) {
+	w := newRowStepWalk(t, nil)
+	subject := w.seedRow(t, "Road survey", "")
+	child := w.seedChildOf(t, subject, "Road survey, first plan")
+	w = w.republishUnchanged(t)
+
+	w.editRow(t, child.ID, "Road survey, second plan")
+}
+
+func TestSubjectRowEdit_AChildRowIsEditedAfterARepublishAndAnEditOfItsSubject(t *testing.T) {
+	w := newRowStepWalk(t, nil)
+	subject := w.seedRow(t, "Road survey", "")
+	child := w.seedChildOf(t, subject, "Road survey, first plan")
+	w = w.republishUnchanged(t)
+
+	w.editRow(t, subject.ID, "Road survey, renamed")
+	w.editRow(t, child.ID, "Road survey, second plan")
+}
+
 func TestSubjectRowEdit_AWaitingStepNamesTheCurrentRowOfItsEditedSubject(t *testing.T) {
 	w := newSubjectWalk(t, true)
 	tender := w.seedRow(t, w.tenders, map[string]string{"Tender": "Road survey"})
