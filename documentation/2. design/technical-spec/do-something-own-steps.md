@@ -155,11 +155,13 @@ Built for hub issues ISS-135 and ISS-143. A workflow can name a subject record, 
 | Part | Behaviour |
 |---|---|
 | Title | The row's title sits under the step's heading, where the workflow's name sat for a step with no row. It is the title the row page draws (`rowTitleOf`) |
-| The row's own questions | A question the row already answers is left out of the form. It is matched by the question's prompt text: when the row has a non-empty answer under the same prompt, the question is not asked again. The first step of a tender's workflow therefore does not ask for the tender's title |
+| Which questions the subject supplies | One: the question that names it, the first field of the subject record (`titlePromptOf`). When the row answers that field, a step question with the same prompt is neither asked nor sent, so a step of a tender's workflow does not ask for the tender's title (`askedOf` in `rowStep.ts`) |
+| Every other question of the step | Asked and sent, also when the subject record has a field with the same prompt that already holds an answer, such as an Outcome on the tender and an Outcome on its hand-over. They are answers in two records, and the step's own record may require its one (ISS-92). Test: `stepPageSubject.test.tsx` |
 | Where the row comes from | The first step takes it from `?row=` in the page address. A later step takes it from its own `row_id`, so a waiting step opens from Start without `?row=` |
 | Which row and fields are shown (ISS-159) | The page reads the one row with `row_id` on the rows list (`loadShownRow`). The hub answers it only when the person's assumed group reaches the row (ISS-189) and the person holds `view.<field>` or `view.*` for a field of it, and then with only those fields (ISS-191). Holding the step is no exception (D17 superseded by D22, D28). Otherwise the hub refuses with `row_id is not a current row of <record>`, the words of a row that is gone, and the page shows only the closed-task card (`words.taskClosed`: This task has closed. / Kazi hii imefungwa. / Ez a feladat lezárult.). Any other failed read still says the task could not be opened |
 | A step that is not a subject step | Keeps its plain form: a waiting step of a run started without a row, and any step of a workflow with no subject record |
 | Send | The first send posts `row_id` with the answers; the later sends post only `order_id` |
+| A refusal the member cannot act on | On any step page, when a send is refused with 400 and the hub's sentence names a question the page does not ask (`the question "Outcome" is required`), the page says `A question that is not on this page stopped the send. The hub says:` and the sentence as the hub wrote it (`stepRefusedOffPage`, in English, Kiswahili and Magyar). Any other 400 keeps `Check your answers and try again.` (`offPageRefusal.ts`, test `offPageRefusal.test.tsx`) |
 
 ### The fields on each reply
 
@@ -176,7 +178,9 @@ A waiting step of a run that has no row carries `subject_record` but no `row_id`
 ### Known limits
 
 - A subject start that was sent also shows in My work > Start as a `Sent` row, though the start itself is not listed there: the app keeps the mark of every sent step in its memory, and a sent run's mark names the run, which the open start step does not. The row clears when the phone app's memory does.
-- The question match is by prompt text. A question whose prompt is spelled differently from the row's question, or a row whose question was renamed after the row was written, is asked again. So is a step question whose prompt matches a field of the row the person may not view, because that field comes back without its answer.
+- The title match is by prompt text. A step question spelled differently from the subject's title field, or a row whose title question was renamed after the row was written, is asked again. So is the title when the row comes back without its answer.
+- The app takes the first field of the subject record as it receives it, and the hub sends only the fields the person may view or add. For a person who holds neither on the title field, the next field is taken as the title, and a step question with its prompt is left out when the row answers it.
+- A step whose own record asks the subject's title and requires it is refused by the hub, because neither the app nor the hub copies the title from the row. The page then shows the hub's sentence naming the question.
 - A row page needs a `record` entry in the declared Home (agency-home.md, section 3) for the Workflows section to be reached. A subject workflow in an agency whose Home has no entry for the record cannot be started from any screen.
 - A subject start opened without `?row=` (a copied link, a reload that lost the address) shows `This task has closed.`, because the page cannot tell which row it is on.
 - The Workflows section lists the workflows of the row's record only; a workflow whose subject is another record is not shown on this row.
