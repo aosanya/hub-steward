@@ -20,7 +20,7 @@ func (s seatBriefSource) AgencyInstructionParts(ctx context.Context, agencyID, r
 	if err != nil {
 		return nil, err
 	}
-	b, err := m.GetRoleBrief(ctx, role.AgencyRoleID)
+	b, err := m.GetRoleBrief(ctx, roleKeyOf(ctx, m, role.AgencyRoleID))
 	if err != nil {
 		return nil, nil
 	}

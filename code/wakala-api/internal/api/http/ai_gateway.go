@@ -30,7 +30,7 @@ func (s seatBriefSource) AgencyInstructions(ctx context.Context, agencyID, roleI
 	if err != nil {
 		return "", err
 	}
-	b, err := m.GetRoleBrief(ctx, role.AgencyRoleID)
+	b, err := m.GetRoleBrief(ctx, roleKeyOf(ctx, m, role.AgencyRoleID))
 	if err != nil {
 		return "", nil
 	}
@@ -53,11 +53,38 @@ func (d *Deps) aiGatewayCaller(reg agencies.Registry) ai.GatewayCaller {
 		for _, roleID := range roleIDs {
 			codes, err := d.agencyRolePermissions(ctx, roleID)
 			if err == nil && slices.Contains(codes, aiUsePermission) {
-				return instanceID, roleID, true
+				return instanceID, d.aiSeatOf(ctx, reg, instanceID, roleID), true
 			}
 		}
 		return "", "", false
 	}
+}
+
+func (d *Deps) aiSeatOf(ctx context.Context, reg agencies.Registry, instanceID, liveRoleID string) string {
+	if d.AI == nil {
+		return liveRoleID
+	}
+	manager, err := d.AI(ctx, instanceID)
+	if err != nil || manager == nil {
+		return liveRoleID
+	}
+	m, err := reg.AgencyManager(ctx, instanceID)
+	if err != nil {
+		return liveRoleID
+	}
+	held, err := manager.ListAIRoles(ctx, instanceID)
+	if err != nil {
+		return liveRoleID
+	}
+	if slices.ContainsFunc(held, func(r ai.AIRole) bool { return r.AgencyRoleID == liveRoleID }) {
+		return liveRoleID
+	}
+	for _, r := range held {
+		if r.AgencyRoleID != "" && sameRoleKey(ctx, m, r.AgencyRoleID, liveRoleID) {
+			return r.AgencyRoleID
+		}
+	}
+	return liveRoleID
 }
 
 func (d *Deps) registerAIGateway(mux *http.ServeMux, reg agencies.Registry, auth callers) {

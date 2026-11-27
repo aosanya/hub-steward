@@ -9,6 +9,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	mwanachamaactor "github.com/aosanya/mwanachama-backend-actor"
+	mwanachamaagency "github.com/aosanya/mwanachama-backend-agency"
+	agencymodels "github.com/aosanya/mwanachama-backend-agency/models"
 	"github.com/aosanya/mwanachama-backend-shared/dispatch"
 
 	"wakalaserver/internal/accounts"
@@ -144,10 +146,34 @@ func (d *Deps) takeGroupRole(ctx context.Context, instanceID, groupID, roleID st
 	if strings.TrimSpace(groupID) == "" || strings.TrimSpace(roleID) == "" {
 		return agencies.GroupRole{}, errGroupRoleNeedsIDs
 	}
-	if err := held.TakeGroupRole(ctx, instanceID, groupID, roleID); err != nil {
+	stored, err := d.storedGroupRoleIDs(ctx, held, instanceID, groupID, roleID)
+	if err != nil {
 		return agencies.GroupRole{}, err
 	}
+	for _, id := range stored {
+		if err := held.TakeGroupRole(ctx, instanceID, groupID, id); err != nil {
+			return agencies.GroupRole{}, err
+		}
+	}
 	return agencies.GroupRole{InstanceID: instanceID, GroupID: groupID, AgencyRoleID: roleID}, nil
+}
+
+func (d *Deps) storedGroupRoleIDs(ctx context.Context, held agencies.GroupRoles, instanceID, groupID, roleID string) ([]string, error) {
+	manager, err := d.Registry.AgencyManager(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := held.GroupRoleIDs(ctx, instanceID, groupID)
+	if err != nil {
+		return nil, err
+	}
+	stored := []string{roleID}
+	for _, id := range ids {
+		if id != roleID && sameRoleKey(ctx, manager, id, roleID) {
+			stored = append(stored, id)
+		}
+	}
+	return stored, nil
 }
 
 func (d *Deps) listGroupRoles(ctx context.Context, instanceID, groupID string) (groupRoleList, error) {
@@ -164,17 +190,46 @@ func (d *Deps) listGroupRoles(ctx context.Context, instanceID, groupID string) (
 	if err != nil {
 		return groupRoleList{}, err
 	}
+	live := liveRolesByKey(ctx, manager)
+	listed := map[string]bool{}
 	for _, gr := range all {
 		if groupID != "" && gr.GroupID != groupID {
 			continue
 		}
 		item := groupRoleItem{GroupRole: gr}
-		if role, err := manager.GetRole(ctx, gr.AgencyRoleID); err == nil {
+		if role, ok := live[roleKeyOf(ctx, manager, gr.AgencyRoleID)]; ok {
+			item.AgencyRoleID, item.RoleName, item.RoleCode = role.ID, role.Name, role.Code
+		} else if role, err := manager.GetRole(ctx, gr.AgencyRoleID); err == nil {
 			item.RoleName, item.RoleCode = role.Name, role.Code
 		}
-		items = append(items, item)
+		if key := item.GroupID + "\x00" + item.AgencyRoleID; !listed[key] {
+			listed[key] = true
+			items = append(items, item)
+		}
 	}
 	return groupRoleList{Items: items}, nil
+}
+
+func liveRolesByKey(ctx context.Context, manager mwanachamaagency.AgencyManager) map[string]agencymodels.Role {
+	byKey := map[string]agencymodels.Role{}
+	draftID, err := liveDraftOf(ctx, manager)
+	if err != nil {
+		return byKey
+	}
+	roles, err := manager.ListRoles(ctx, draftID, mwanachamaagency.RoleFilter{})
+	if err != nil {
+		return byKey
+	}
+	for _, role := range roles {
+		if role.Deleted {
+			continue
+		}
+		byKey[role.ID] = role
+		if role.Code != "" {
+			byKey[role.Code] = role
+		}
+	}
+	return byKey
 }
 
 func (d *Deps) giveGroupRoleRoute(w http.ResponseWriter, r *http.Request) {
