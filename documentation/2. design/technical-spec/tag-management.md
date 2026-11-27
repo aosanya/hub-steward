@@ -1,10 +1,10 @@
 # Tag management
 
-Design for ISS-176 (TD-6018, TD-6019). It follows the owner's decisions D19 to D35 on ISS-174. The stores and routes of section 6 are built (ISS-187), and so is the tag-management permission (ISS-202, D60). Of the screens, the tab bar of Groups and the Tags tab with each tag's group and row counts are built (ISS-276); the rest are not. Q3 is answered by D53 and Q2 by D60. Q1 is still open, so it is shown as `Open, to be asked` and the mockup draws the recommended option.
+Design for ISS-176 (TD-6018, TD-6019). It follows the owner's decisions D19 to D35 on ISS-174. The stores and routes of section 6 are built (ISS-187), and so is the tag-management permission (ISS-202, D60). Of the screens, the tab bar of Groups and the Tags tab with each tag's group, row and backlog counts are built (ISS-276, ISS-226); the rest are not. Q3 is answered by D53 and Q2 by D60. Q1 is still open, so it is shown as `Open, to be asked` and the mockup draws the recommended option.
 
 | Built | Planned |
 |---|---|
-| The tag and group tag stores, the system tag `all`, and the routes to list, create, rename, delete, give and take off a tag (ISS-187), and the `tag.manage` permission that guards create, rename and delete (ISS-202). See [Tags](../../3.%20implementation/guides/tags.md) | The Create a tag form, the tag page, Rename and Delete, the backlog count on the Tags tab (ISS-226), the group's Tags and Roles cards, the row tags (ISS-186) and the rest of section 6 |
+| The tag and group tag stores, the system tag `all`, and the routes to list, create, rename, delete, give and take off a tag (ISS-187), and the `tag.manage` permission that guards create, rename and delete (ISS-202). See [Tags](../../3.%20implementation/guides/tags.md) | The Create a tag form, the tag page, Rename and Delete, the group's Tags and Roles cards, the row tags (ISS-186) and the rest of section 6 |
 
 Drawn in [people/tags.html](../mockups/console/people/tags.html) (9 screens), [people/group-detail.html](../mockups/console/people/group-detail.html) (screens 8 to 12) and [entry/group-pick.html](../mockups/console/entry/group-pick.html) (3 screens). The screens are the console's list page and detail page: one folded card for each item, a search, one primary button, and an empty state that is a card with its button inside. The screen where a person picks the group to assume is designed on [Group screen](group-screen.md).
 
@@ -38,7 +38,7 @@ Why the answer to Q3 is the safe one: a row that loses its only tag is reachable
 | Screen | Where | What it shows |
 |---|---|---|
 | Groups with a tab bar | Groups, tab Groups | The built list, with a tab bar above it. The only change to the built page. Built (ISS-276) |
-| The Tags tab | Groups, tab Tags | One folded card for each tag, a search, the primary button Create a tag. `all` shows a System tag in place of Edit. An opened card shows its groups, its row count and its backlog count. Built (ISS-276): the tab is `groups?tab=tags`; it lists the tags of `GET /tags?counts=true`, `all` first and the rest by name, each card opening to its group count and its row count (`all` reads Every row). Not built yet: Create a tag, Edit and the backlog count (ISS-226). A person the list route refuses sees that the page could not be loaded |
+| The Tags tab | Groups, tab Tags | One folded card for each tag, a search, the primary button Create a tag. `all` shows a System tag in place of Edit. An opened card shows its groups, its row count and its backlog count. Built (ISS-276): the tab is `groups?tab=tags`; it lists the tags of `GET /tags?counts=true`, `all` first and the rest by name, each card opening to its group count, its row count and its backlog count (ISS-226), the numbers a refused delete reports (`all` reads Every row and Every backlog). Not built yet: Create a tag and Edit. A person the list route refuses sees that the page could not be loaded |
 | Create a tag | Tags tab | A form with one required Name |
 | One tag | Tag page | The groups that carry it, with their member counts, for each record the number of rows that carry it, and the number of backlogs that carry it (D73, D53), the same number a refused delete reports. Rename and Delete in the title row's Actions menu |
 | Rename | Tag page | The name field filled in. Rows and groups keep the tag |
@@ -79,7 +79,7 @@ To be filed after the owner has read this page; none exists yet.
 | The row tag store | Hub and its sibling (ISS-186). The delete check reads it through `agencies.WithTagRowCounter` |
 | Routes to create, rename, delete, list, give and take off a tag, refusing a delete that a group or row still carries | Hub. Built (ISS-187). Tools for the agent are not built |
 | The tag-management permission in the permission catalogue | Sibling and hub. Built (ISS-202): the entry is in the sibling, the guard in the hub |
-| The Tags tab, the tag page and the group's Tags and Roles cards | Console. The tab bar and the Tags tab with group and row counts are built (ISS-276, `code/console/src/pages/spec/groupsTags.tsx`, read through `data/tags.ts`); the backlog count is ISS-226. The tag page and the group's cards are not built and no issue builds them |
+| The Tags tab, the tag page and the group's Tags and Roles cards | Console. The tab bar and the Tags tab with group, row and backlog counts are built (ISS-276, ISS-226, `code/console/src/pages/spec/groupsTags.tsx`, read through `data/tags.ts`). The tag page and the group's cards are not built and no issue builds them |
 | A read of what carries a tag: its groups, its rows and its backlogs | Hub. Built (ISS-275): `GET /instances/{instanceID}/tags?counts=true` gives each tag `groups`, `rows` and `backlogs`, counted by the same rule as the delete refusal and open to whoever may list tags (D89). The console Tags tab reads it (ISS-276) |
 | Rows take the assumed group's tags when added | Hub; with the record-permissions row check of [Record permissions](record-permissions.md) |
 | The group picker at login | ISS-177 |
