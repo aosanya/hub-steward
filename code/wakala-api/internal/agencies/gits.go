@@ -46,7 +46,7 @@ func (r *registry) GitManager(ctx context.Context, id string) (mwanachamagit.Git
 	return pooled(ctx, r.gits, id, r.buildGitManager)
 }
 
-func gitSpecOf(inst Instance) (*spec.Spec, error) {
+func GitSpecOf(inst Instance) (*spec.Spec, error) {
 	raw, err := specs.For(gitDeclaration, inst.TableSlug)
 	if err != nil {
 		return nil, fmt.Errorf("GitManager: spec for instance %s: %w", inst.ID, err)
@@ -63,7 +63,7 @@ func (r *registry) buildGitManager(ctx context.Context, id string) (mwanachamagi
 	if err != nil {
 		return nil, err
 	}
-	s, err := gitSpecOf(inst)
+	s, err := GitSpecOf(inst)
 	if err != nil {
 		return nil, err
 	}

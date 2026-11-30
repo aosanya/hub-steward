@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	mwanachamagit "github.com/aosanya/mwanachama-backend-git"
@@ -56,9 +57,9 @@ func newGitFolderFixture(t *testing.T, maxOpen int) *gitFolderFixture {
 
 func (f *gitFolderFixture) reopened(t *testing.T) *mwanachamagit.RoutedGitManager {
 	t.Helper()
-	s, err := gitSpecOf(f.inst)
+	s, err := GitSpecOf(f.inst)
 	if err != nil {
-		t.Fatalf("gitSpecOf: %v", err)
+		t.Fatalf("GitSpecOf: %v", err)
 	}
 	again, err := mwanachamagit.NewRoutedGitManager(f.folder, 4, s, f.catalog)
 	if err != nil {
@@ -66,6 +67,39 @@ func (f *gitFolderFixture) reopened(t *testing.T) *mwanachamagit.RoutedGitManage
 	}
 	t.Cleanup(func() { _ = again.Close() })
 	return again
+}
+
+func (f *gitFolderFixture) repositoryFolderOf(t *testing.T, entry mwanachamagit.RepositoryCatalogEntry) string {
+	t.Helper()
+	if entry.FolderName == "" || entry.FileName != "" {
+		t.Fatalf("entry %s names file %q and folder %q; want a folder only", entry.Name, entry.FileName, entry.FolderName)
+	}
+	return filepath.Join(f.folder, entry.FolderName)
+}
+
+func copyRepositoryFolder(t *testing.T, from, to string) {
+	t.Helper()
+	err := filepath.WalkDir(from, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(from, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(to, rel)
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, raw, 0o644)
+	})
+	if err != nil {
+		t.Fatalf("copy %s to %s: %v", from, to, err)
+	}
 }
 
 func (f *gitFolderFixture) initRepo(t *testing.T, name string) (models.Repository, models.Branch) {
@@ -188,8 +222,8 @@ func TestGitFolder_TwoRepositoriesAreBothListedFromTheCatalog(t *testing.T) {
 		t.Fatalf("catalog = %+v, %v; want two entries", entries, err)
 	}
 	for _, entry := range entries {
-		if _, err := os.Stat(filepath.Join(f.folder, entry.FileName)); err != nil {
-			t.Errorf("file of %s: %v", entry.Name, err)
+		if _, err := os.Stat(filepath.Join(f.repositoryFolderOf(t, entry), "repo.db")); err != nil {
+			t.Errorf("folder of %s: %v", entry.Name, err)
 		}
 	}
 }
@@ -365,21 +399,15 @@ func TestGitFolder_AFileCopiedIntoTheFolderWithNoCatalogEntryIsIgnored(t *testin
 	if err := f.routed.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	raw, err := os.ReadFile(filepath.Join(f.folder, entry.FileName))
-	if err != nil {
-		t.Fatalf("ReadFile: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(f.folder, "stray.db"), raw, 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
+	copyRepositoryFolder(t, f.repositoryFolderOf(t, entry), filepath.Join(f.folder, "stray"))
 	again := f.reopened(t)
 	listed, err := again.ListRepositories(f.ctx)
 	if err != nil || len(listed) != 1 {
 		t.Fatalf("ListRepositories = %+v, %v; want only the catalogued repository", listed, err)
 	}
-	spec, err := gitSpecOf(f.inst)
+	spec, err := GitSpecOf(f.inst)
 	if err != nil {
-		t.Fatalf("gitSpecOf: %v", err)
+		t.Fatalf("GitSpecOf: %v", err)
 	}
 	files, err := mwanachamagit.NewRepoFiles(f.folder, 4, mwanachamagit.RegistrationCheckFromCatalog(f.catalog), func(path string) (*mwanachamagit.RepoFile, error) {
 		return mwanachamagit.OpenRepoFile(path, spec, nil, nil, nil)
@@ -388,7 +416,7 @@ func TestGitFolder_AFileCopiedIntoTheFolderWithNoCatalogEntryIsIgnored(t *testin
 		t.Fatalf("NewRepoFiles: %v", err)
 	}
 	t.Cleanup(func() { _ = files.Close() })
-	opened := files.With(f.ctx, "stray.db", func(*mwanachamagit.RepoFile) error { return nil })
+	opened := files.With(f.ctx, "stray", func(*mwanachamagit.RepoFile) error { return nil })
 	if !errors.Is(opened, mwanachamagit.ErrRepositoryNotRegistered) {
 		t.Fatalf("opening the stray file = %v, want ErrRepositoryNotRegistered", opened)
 	}
@@ -403,11 +431,15 @@ func TestGitFolder_DeletingARepositoryRemovesItsFileAndItsEntry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Lookup: %v", err)
 	}
+	deleted := f.repositoryFolderOf(t, entry)
+	if _, err := os.Stat(filepath.Join(deleted, "repo.db")); err != nil {
+		t.Fatalf("folder before delete: %v", err)
+	}
 	if err := f.manager.DeleteRepo(f.ctx, repo.ID); err != nil {
 		t.Fatalf("DeleteRepo: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(f.folder, entry.FileName)); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("file after delete: %v, want not exist", err)
+	if _, err := os.Stat(deleted); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("folder after delete: %v, want not exist", err)
 	}
 	if _, err := f.catalog.Lookup(f.ctx, repo.ID); !errors.Is(err, mwanachamagit.ErrRepositoryNotCatalogued) {
 		t.Fatalf("entry after delete: %v, want not catalogued", err)
@@ -506,9 +538,21 @@ func TestGitFolder_AnInstanceKeepsItsFilesInItsOwnSubfolder(t *testing.T) {
 		folders = append(folders, filepath.Join(root, inst.TableSlug))
 	}
 	for _, folder := range folders {
-		files, err := filepath.Glob(filepath.Join(folder, "*.db"))
-		if err != nil || len(files) != 1 {
-			t.Fatalf("%s holds %v, %v; want exactly its own one file", folder, files, err)
+		entries, err := os.ReadDir(folder)
+		if err != nil {
+			t.Fatalf("ReadDir %s: %v", folder, err)
+		}
+		var held []string
+		for _, entry := range entries {
+			if !strings.HasPrefix(entry.Name(), ".") {
+				held = append(held, entry.Name())
+			}
+		}
+		if len(held) != 1 {
+			t.Fatalf("%s holds %v; want exactly its own one repository folder", folder, held)
+		}
+		if _, err := os.Stat(filepath.Join(folder, held[0], "repo.db")); err != nil {
+			t.Fatalf("%s/%s is not a repository folder: %v", folder, held[0], err)
 		}
 	}
 }
