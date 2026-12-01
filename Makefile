@@ -1,4 +1,4 @@
-.PHONY: test test-api-race build dev up down deploy-local deploy-local-api deploy-local-down deploy-local-backup
+.PHONY: test test-api-race build dev up down
 
 N ?= 6
 FILTER ?= .
@@ -25,15 +25,3 @@ up:
 
 down:
 	docker compose down
-
-deploy-local:
-	$(MAKE) -C ../hub-steward-deployment/local up
-
-deploy-local-api:
-	$(MAKE) -C ../hub-steward-deployment/local api
-
-deploy-local-down:
-	$(MAKE) -C ../hub-steward-deployment/local down
-
-deploy-local-backup:
-	$(MAKE) -C ../hub-steward-deployment/local backup
