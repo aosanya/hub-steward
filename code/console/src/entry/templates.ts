@@ -9,6 +9,7 @@ export const templates: Template[] = [
   { id: "clinical-research-organization", nameKey: "templateClinical", icon: "pulse", roles: 13, goals: 3 },
   { id: "electric-grid-utility", nameKey: "templateGrid", icon: "plug", roles: 11, goals: 4 },
   { id: "mobile-money-operator", nameKey: "templateMoney", icon: "wifi", roles: 10, goals: 3 },
+  { id: "penpapertablet", nameKey: "templatePenPaperTablet", icon: "edit", roles: 4, goals: 0 },
 ];
 
 export const templateOf = (id: string): Template => templates.find((template) => template.id === id) ?? templates[0];
