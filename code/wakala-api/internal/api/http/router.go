@@ -81,6 +81,7 @@ func NewRouter(d *Deps) http.Handler {
 	registerMemberNameRoutes(mux, d.Registry, auth)
 	registerLanguageRoutes(mux, d.Registry, d.Languages, auth)
 	registerFormsApprovalRoutes(mux, d.Registry, d.FormsSettings, auth)
+	registerPracticeSettingsRoutes(mux, d.Registry, d.PracticeSettings, registryPracticeDirectories(d.Registry), auth)
 	registerNotificationRuleRoutes(mux, d.Registry, d.NotifyRules, auth)
 	registerOperationRoutes(mux, d, auth, &operationCatalog{})
 	registerPlatformOwnerRoutes(mux, auth, newPlatformOwners(d.PlatformOwners, d.Registry))

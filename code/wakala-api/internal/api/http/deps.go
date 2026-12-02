@@ -20,6 +20,7 @@ import (
 	"wakalaserver/internal/formsettings"
 	"wakalaserver/internal/languages"
 	"wakalaserver/internal/notifyrules"
+	"wakalaserver/internal/practicesettings"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
 )
@@ -68,6 +69,8 @@ type Deps struct {
 
 	Languages     *languages.Store
 	FormsSettings *formsettings.Store
+
+	PracticeSettings *practicesettings.Store
 
 	// Insights is mwanachama-backend-insights' single fixed-instance
 	// manager, mounted here because api-gateway's own /mcp is

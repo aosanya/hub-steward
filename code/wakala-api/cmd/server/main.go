@@ -31,6 +31,7 @@ import (
 	"wakalaserver/internal/launch"
 	"wakalaserver/internal/launchlog"
 	"wakalaserver/internal/notifyrules"
+	"wakalaserver/internal/practicesettings"
 	"wakalaserver/internal/reviewruns"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
@@ -149,6 +150,12 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 	formsSettings, err := formsettings.NewStore(db)
 	if err != nil {
 		logger.Error("could not build formsettings.Store", "error", err.Error())
+		os.Exit(1)
+	}
+
+	practiceSettings, err := practicesettings.NewStore(db)
+	if err != nil {
+		logger.Error("could not build practicesettings.Store", "error", err.Error())
 		os.Exit(1)
 	}
 
@@ -406,22 +413,23 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		Operators:      operators,
 		// AdminToken gates POST /auth/credentials — see auth_routes.go's
 		// createCredential for why there is no other door onto it yet.
-		AdminToken:    adminToken,
-		SessionCookie: sessionCookie(logger),
-		APIKeys:       keys,
-		NotifyRules:   notifyRules,
-		Languages:     languageStore,
-		FormsSettings: formsSettings,
-		Insights:      insights,
-		Audit:         auditLog,
-		Council:       council,
-		Catalog:       catalogManager,
-		Ratings:       buildRatings(logger),
-		Reports:       reportsManager,
-		Forms:         formManager,
-		Permissions:   permissionsManager,
-		Workspace:     workspaceManager.manager,
-		Layouts:       workspaceManager.layouts,
+		AdminToken:       adminToken,
+		SessionCookie:    sessionCookie(logger),
+		APIKeys:          keys,
+		NotifyRules:      notifyRules,
+		Languages:        languageStore,
+		FormsSettings:    formsSettings,
+		PracticeSettings: practiceSettings,
+		Insights:         insights,
+		Audit:            auditLog,
+		Council:          council,
+		Catalog:          catalogManager,
+		Ratings:          buildRatings(logger),
+		Reports:          reportsManager,
+		Forms:            formManager,
+		Permissions:      permissionsManager,
+		Workspace:        workspaceManager.manager,
+		Layouts:          workspaceManager.layouts,
 	}
 	if reviews != nil {
 		deps.Reviews = reviews
