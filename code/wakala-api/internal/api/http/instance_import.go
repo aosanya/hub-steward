@@ -205,27 +205,28 @@ type importTemplate struct {
 }
 
 type importRequest struct {
-	Name               string                    `json:"name"`
-	Template           importTemplate            `json:"_template"`
-	Agency             importAgency              `json:"agency"`
-	Roles              []importRole              `json:"roles"`
-	Goals              []importGoal              `json:"goals"`
-	Objectives         []importObjective         `json:"objectives"`
-	Workflows          []importWorkflow          `json:"workflows"`
-	WorkflowObjectives []importWorkflowObjective `json:"workflow_objectives"`
-	WorkItems          []importWorkItem          `json:"work_items"`
-	RoleAssignments    []importRoleAssignment    `json:"role_assignments"`
-	Controls           []importControl           `json:"controls"`
-	ControlAttachments []importAttachment        `json:"control_attachments"`
-	Values             []importStatement         `json:"values"`
-	Rules              []importStatement         `json:"rules"`
-	ValueAttachments   []importAttachment        `json:"value_attachments"`
-	RuleAttachments    []importAttachment        `json:"rule_attachments"`
-	Modules            []importModule            `json:"modules"`
-	Records            []importRecord            `json:"records"`
-	Risks              []importRisk              `json:"risks"`
-	RiskPathways       []importRiskPathway       `json:"risk_pathways"`
-	Home               []models.DocumentHomeNode `json:"home"`
+	Name               string                     `json:"name"`
+	Template           importTemplate             `json:"_template"`
+	Agency             importAgency               `json:"agency"`
+	Roles              []importRole               `json:"roles"`
+	Goals              []importGoal               `json:"goals"`
+	Objectives         []importObjective          `json:"objectives"`
+	Workflows          []importWorkflow           `json:"workflows"`
+	WorkflowObjectives []importWorkflowObjective  `json:"workflow_objectives"`
+	WorkItems          []importWorkItem           `json:"work_items"`
+	RoleAssignments    []importRoleAssignment     `json:"role_assignments"`
+	Controls           []importControl            `json:"controls"`
+	ControlAttachments []importAttachment         `json:"control_attachments"`
+	Values             []importStatement          `json:"values"`
+	Rules              []importStatement          `json:"rules"`
+	ValueAttachments   []importAttachment         `json:"value_attachments"`
+	RuleAttachments    []importAttachment         `json:"rule_attachments"`
+	Modules            []importModule             `json:"modules"`
+	Records            []importRecord             `json:"records"`
+	Risks              []importRisk               `json:"risks"`
+	RiskPathways       []importRiskPathway        `json:"risk_pathways"`
+	Home               []models.DocumentHomeNode  `json:"home"`
+	Settings           map[string]json.RawMessage `json:"settings"`
 }
 
 // importResult reports the new Instance plus a per-section count of what
@@ -628,6 +629,7 @@ func runImport(ctx context.Context, reg agencies.Registry, owner, name string, i
 
 	im := newImporter(mgr, draft.ID)
 	im.apply(ctx, in)
+	im.applySettings(ctx, reg, inst.ID, in)
 	im.result.Instance = inst
 	im.result.DraftID = draft.ID
 	return im.result, nil
