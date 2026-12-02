@@ -89,7 +89,9 @@ func NewRouter(d *Deps) http.Handler {
 	registerLaunchRoutes(mux, d)
 	links := newMagicLinkSender(d.CatalogAuth, d.MemberOrigins)
 	registerMemberSignInRoutes(mux, links)
-	registerMemberInviteRoutes(mux, auth, memberInvitations{reg: d.Registry, accounts: d.MemberAccounts, links: links, residents: d.residentGrants(), mail: d.InvitationMail, refused: d.linkedAgentRefused, holds: d.residentHolds})
+	invitations := memberInvitations{reg: d.Registry, accounts: d.MemberAccounts, links: links, residents: d.residentGrants(), mail: d.InvitationMail, refused: d.linkedAgentRefused, holds: d.residentHolds}
+	registerMemberInviteRoutes(mux, auth, invitations)
+	registerTutorRoutes(mux, auth, tutorRoutes{memberInvitations: invitations, seats: d.TutorSeats})
 	registerMemberSessionRoutes(mux, memberSessions{project: d.CatalogAuth, verified: d.verifiedTokens()})
 
 	return withWriteDeadline(responseWriteTimeout, withTenantSlot(allowStudioOrigins(d.StudioOrigins, allowMemberOrigins(d.MemberOrigins, refuseForeignOrigin(append(append([]string{}, d.StudioOrigins...), d.MemberOrigins...), d.PublicBaseURL, limitRequestBody(refuseOversizedQuery(refuseControlCharactersInAddress(refuseControlCharacters(auth, failureLogged(mux))))))))))

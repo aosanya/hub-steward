@@ -37,6 +37,7 @@ import (
 	"wakalaserver/internal/shopdb"
 	"wakalaserver/internal/specs"
 	"wakalaserver/internal/supabasemgmt"
+	"wakalaserver/internal/tutorseats"
 )
 
 // devSessionSecret signs session cookies when WAKALA_SESSION_SECRET is
@@ -149,6 +150,12 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 	formsSettings, err := formsettings.NewStore(db)
 	if err != nil {
 		logger.Error("could not build formsettings.Store", "error", err.Error())
+		os.Exit(1)
+	}
+
+	tutorSeats, err := tutorseats.NewStore(db)
+	if err != nil {
+		logger.Error("could not build tutorseats.Store", "error", err.Error())
 		os.Exit(1)
 	}
 
@@ -412,6 +419,7 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		NotifyRules:   notifyRules,
 		Languages:     languageStore,
 		FormsSettings: formsSettings,
+		TutorSeats:    tutorSeats,
 		Insights:      insights,
 		Audit:         auditLog,
 		Council:       council,
