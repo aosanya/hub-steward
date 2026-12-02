@@ -30,6 +30,7 @@ import (
 	"wakalaserver/internal/languages"
 	"wakalaserver/internal/launch"
 	"wakalaserver/internal/launchlog"
+	"wakalaserver/internal/memberpin"
 	"wakalaserver/internal/notifyrules"
 	"wakalaserver/internal/reviewruns"
 	"wakalaserver/internal/session"
@@ -149,6 +150,12 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 	formsSettings, err := formsettings.NewStore(db)
 	if err != nil {
 		logger.Error("could not build formsettings.Store", "error", err.Error())
+		os.Exit(1)
+	}
+
+	memberPins, err := memberpin.NewStore(db)
+	if err != nil {
+		logger.Error("could not build memberpin.Store", "error", err.Error())
 		os.Exit(1)
 	}
 
@@ -412,6 +419,7 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		NotifyRules:   notifyRules,
 		Languages:     languageStore,
 		FormsSettings: formsSettings,
+		MemberPins:    memberPins,
 		Insights:      insights,
 		Audit:         auditLog,
 		Council:       council,

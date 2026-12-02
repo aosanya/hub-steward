@@ -62,6 +62,7 @@ func NewRouter(d *Deps) http.Handler {
 	registerDisabledGroupRoutes(mux, d, auth)
 	d.registerJoinRequestsAcrossGroups(mux, d.Registry, auth)
 	registerAuthRoutes(mux, d.Operators, d.Sessions, d.AdminToken, d.SessionCookie)
+	registerMemberPinRoutes(mux, d, auth)
 	registerStudioSessionRoutes(mux, d)
 	registerMemberAppSessionRoutes(mux, d, auth)
 	registerAPIKeyRoutes(mux, d.Sessions, d.APIKeys)
