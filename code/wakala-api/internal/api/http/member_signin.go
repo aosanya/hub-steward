@@ -169,11 +169,19 @@ func (s *magicLinkSender) reserve(w http.ResponseWriter) bool {
 func (s *magicLinkSender) release() { <-s.slots }
 
 func (s *magicLinkSender) sendReserved(email, redirect string) {
+	s.sendInBackground(func(ctx context.Context) error { return s.project.SendMagicLink(ctx, email, redirect) })
+}
+
+func (s *magicLinkSender) sendReservedCreatingUser(email, redirect string) {
+	s.sendInBackground(func(ctx context.Context) error { return s.project.SendMagicLinkCreatingUser(ctx, email, redirect) })
+}
+
+func (s *magicLinkSender) sendInBackground(send func(context.Context) error) {
 	go func() {
 		defer s.release()
 		ctx, cancel := context.WithTimeout(context.Background(), magicLinkSendTimeout)
 		defer cancel()
-		s.sent(s.project.SendMagicLink(ctx, email, redirect))
+		s.sent(send(ctx))
 	}()
 }
 
@@ -187,7 +195,7 @@ func (s *magicLinkSender) handle(w http.ResponseWriter, r *http.Request) {
 	if !ok || !s.reserve(w) {
 		return
 	}
-	s.sendReserved(email, redirect)
+	s.sendReservedCreatingUser(email, redirect)
 	writeJSON(w, http.StatusAccepted, map[string]string{"message": magicLinkAccepted})
 }
 

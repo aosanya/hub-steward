@@ -20,10 +20,18 @@ func (v Verifier) Configured() bool {
 }
 
 func (v Verifier) SendMagicLink(ctx context.Context, email, redirectTo string) error {
+	return v.sendLink(ctx, email, redirectTo, false)
+}
+
+func (v Verifier) SendMagicLinkCreatingUser(ctx context.Context, email, redirectTo string) error {
+	return v.sendLink(ctx, email, redirectTo, true)
+}
+
+func (v Verifier) sendLink(ctx context.Context, email, redirectTo string, createUser bool) error {
 	if !v.Configured() {
 		return ErrNoProject
 	}
-	body, err := json.Marshal(map[string]any{"email": email, "create_user": false})
+	body, err := json.Marshal(map[string]any{"email": email, "create_user": createUser})
 	if err != nil {
 		return err
 	}
