@@ -43,6 +43,10 @@ github.com/aosanya/mwanachama-backend-git v0.1.1 h1:UFCHrxIjqx4M9CwsFxsrdowpFkAt
 github.com/aosanya/mwanachama-backend-git v0.1.1/go.mod h1:6BFwM9IJty0YJDab7rKhqsjt1bR4UAIarFavz+XklD0=
 github.com/aosanya/mwanachama-backend-git v0.2.0 h1:Vlzgy9ncgCpaoxITcfM+XxvEARHjZTuAFBQxMiHxBz8=
 github.com/aosanya/mwanachama-backend-git v0.2.0/go.mod h1:rM0EQRm2kX9k/GFAT9Mh4SGOZv956JlFAA4xSMkdUVU=
+github.com/aosanya/mwanachama-backend-git v0.3.0 h1:HBE6U8o8QH/SqLtYxLdM5yvUE9BTTJEVeoI+IxNzyDQ=
+github.com/aosanya/mwanachama-backend-git v0.3.0/go.mod h1:rM0EQRm2kX9k/GFAT9Mh4SGOZv956JlFAA4xSMkdUVU=
+github.com/aosanya/mwanachama-backend-git v0.4.0 h1:zVe8mZwZLf5ecMegWknikCMrtqtdqs9FYe7MQ0PfebY=
+github.com/aosanya/mwanachama-backend-git v0.4.0/go.mod h1:rM0EQRm2kX9k/GFAT9Mh4SGOZv956JlFAA4xSMkdUVU=
 github.com/aosanya/mwanachama-backend-insights v0.1.0 h1:LQhjCibEqY+gcqcwz65wZuGrhqAeHsoEPAUXqWX9k88=
 github.com/aosanya/mwanachama-backend-insights v0.1.0/go.mod h1:BROktfQxNXGDghZiSMBBQAiW7iCil9SqvcX+ydEfp7M=
 github.com/aosanya/mwanachama-backend-market v0.1.0 h1:6bFgMLE2QhTGNN2FPpdrI2jr/7/TuWB6SLBiJBMk+vs=

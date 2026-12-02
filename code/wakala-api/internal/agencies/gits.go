@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	mwanachamagit "github.com/aosanya/mwanachama-backend-git"
 	"github.com/aosanya/mwanachama-backend-shared/spec"
@@ -14,10 +15,11 @@ import (
 )
 
 const (
-	gitDeclaration       = "wakala.git"
-	gitFolderVariable    = "GIT_REPOSITORY_FOLDER"
-	gitOpenFilesVariable = "GIT_OPEN_FILES"
-	defaultGitOpenFiles  = 32
+	gitDeclaration        = "wakala.git"
+	gitFolderVariable     = "GIT_REPOSITORY_FOLDER"
+	gitOpenFilesVariable  = "GIT_OPEN_FILES"
+	gitDirectPushVariable = "GIT_DIRECT_PUSH_REPOSITORIES"
+	defaultGitOpenFiles   = 32
 )
 
 func WithGitRepositoryFolder(folder string, maxOpenFiles int) Option {
@@ -34,6 +36,16 @@ func gitFolderFromEnv(getenv func(string) string) (string, int) {
 		open = defaultGitOpenFiles
 	}
 	return folder, max(open, 1)
+}
+
+func directPushFromEnv(getenv func(string) string) []string {
+	var names []string
+	for _, name := range strings.Split(getenv(gitDirectPushVariable), ",") {
+		if trimmed := strings.TrimSpace(name); trimmed != "" {
+			names = append(names, trimmed)
+		}
+	}
+	return names
 }
 
 func closeGitManager(_ string, manager mwanachamagit.GitManager) {
@@ -85,7 +97,7 @@ func (r *registry) buildFolderGitManager(ctx context.Context, inst Instance, s *
 	if err != nil {
 		return nil, fmt.Errorf("GitManager: repository catalog of instance %s: %w", inst.ID, err)
 	}
-	built, err := mwanachamagit.NewRoutedGitManager(filepath.Join(r.gitFolder, inst.TableSlug), r.gitOpenFiles, s, NewRepositoryCatalog(manager))
+	built, err := mwanachamagit.NewRoutedGitManager(filepath.Join(r.gitFolder, inst.TableSlug), r.gitOpenFiles, s, NewRepositoryCatalog(manager), mwanachamagit.WithDirectPushRepositories(r.gitDirectPush...))
 	if err != nil {
 		return nil, fmt.Errorf("GitManager: repository folder of instance %s: %w", inst.ID, err)
 	}

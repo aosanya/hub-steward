@@ -146,8 +146,9 @@ type registry struct {
 	questionRoleHolds HoldsRole
 	rules             RuleOf
 
-	gitFolder    string
-	gitOpenFiles int
+	gitFolder     string
+	gitOpenFiles  int
+	gitDirectPush []string
 
 	scenariosAtOnce ScenariosAtOnce
 	tokensPerTest   TokensPerTest
@@ -224,6 +225,7 @@ func NewRegistry(db *gorm.DB, opts ...Option) (Registry, error) {
 	}
 	r := &registry{db: db, outcomes: newPromiseOutcomes(db), cacheEntries: authz.DefaultMaxEntries, withdrawalPolicy: WithdrawalKeepsHidden}
 	r.gitFolder, r.gitOpenFiles = gitFolderFromEnv(os.Getenv)
+	r.gitDirectPush = directPushFromEnv(os.Getenv)
 	for _, opt := range opts {
 		opt(r)
 	}
