@@ -19,6 +19,7 @@ var residentFormsActions = []string{
 	"forms.answer.list",
 	"forms.answer.list_previous",
 	"forms.submission.read_mine",
+	"forms.submission.read_my_send",
 	"forms.respondent.claim",
 	"forms.results.read",
 }
