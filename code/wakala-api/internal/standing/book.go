@@ -36,6 +36,7 @@ func ValidConceptID(id string) bool {
 type Records interface {
 	PutRecord(ctx context.Context, r catalog.Record) (catalog.Record, error)
 	ListRecordsOfHolder(ctx context.Context, subjectID, holderID, scopeID string) ([]catalog.Record, error)
+	GetSetting(ctx context.Context, key string) (catalog.Setting, error)
 }
 
 type Book struct {

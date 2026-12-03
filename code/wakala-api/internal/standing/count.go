@@ -64,7 +64,10 @@ func (b Book) firstPassmark(ctx context.Context, groupIDs []string, conceptID st
 			return bar, err
 		}
 	}
-	return Passmark{}, ErrNoPassmark
+	if len(groupIDs) == 0 {
+		return Passmark{}, ErrNoPassmark
+	}
+	return b.defaultPassmark(ctx, groupIDs[0], conceptID)
 }
 
 type filling struct {

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"wakalaserver/internal/agencies"
+	"wakalaserver/internal/standing"
 )
 
 func limitOf(key string) (agencies.AgencyLimit, bool) {
@@ -28,6 +29,42 @@ func wholeNumberOf(raw json.RawMessage) (string, bool) {
 	return strconv.Itoa(n), true
 }
 
+func percentOf(raw json.RawMessage) (string, bool) {
+	text, ok := wholeNumberOf(raw)
+	n, _ := strconv.Atoi(text)
+	return text, ok && n <= standing.LargestPercent
+}
+
+func conceptTotalsOf(raw json.RawMessage) (string, bool) {
+	totals, err := standing.ParseConceptTotals(raw)
+	if err != nil {
+		return "", false
+	}
+	text, err := json.Marshal(totals)
+	return string(text), err == nil
+}
+
+func (in importRequest) valueOf(limit agencies.AgencyLimit) (string, bool) {
+	raw := in.Settings[limit.Key]
+	switch limit.Kind {
+	case agencies.Percent:
+		return percentOf(raw)
+	case agencies.ConceptTotals:
+		return conceptTotalsOf(raw)
+	}
+	return wholeNumberOf(raw)
+}
+
+func expectedValue(kind agencies.SettingKind) string {
+	switch kind {
+	case agencies.Percent:
+		return "a whole number from 1 to 100"
+	case agencies.ConceptTotals:
+		return "an object of concept id and whole number of at least 1"
+	}
+	return "a whole number of at least 1"
+}
+
 func (in importRequest) checkSettings() error {
 	keys := make([]string, 0, len(in.Settings))
 	for key := range in.Settings {
@@ -35,11 +72,12 @@ func (in importRequest) checkSettings() error {
 	}
 	slices.Sort(keys)
 	for _, key := range keys {
-		if _, known := limitOf(key); !known {
+		limit, known := limitOf(key)
+		if !known {
 			return fmt.Errorf("settings: %q is not a setting an agency file can carry; the keys are %s", key, strings.Join(agencies.AgencyLimitKeys(), ", "))
 		}
-		if _, ok := wholeNumberOf(in.Settings[key]); !ok {
-			return fmt.Errorf("settings: %q must be a whole number of at least 1, got %s", key, in.Settings[key])
+		if _, ok := in.valueOf(limit); !ok {
+			return fmt.Errorf("settings: %q must be %s, got %s", key, expectedValue(limit.Kind), in.Settings[key])
 		}
 	}
 	return nil
@@ -51,8 +89,8 @@ func (in importRequest) settingValues() map[string]string {
 	}
 	values := map[string]string{}
 	for _, limit := range agencies.AgencyLimits {
-		if raw, given := in.Settings[limit.Key]; given {
-			values[limit.Key], _ = wholeNumberOf(raw)
+		if _, given := in.Settings[limit.Key]; given {
+			values[limit.Key], _ = in.valueOf(limit)
 		} else if limit.Default != "" {
 			values[limit.Key] = limit.Default
 		}
