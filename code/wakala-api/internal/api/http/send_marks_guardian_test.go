@@ -12,6 +12,18 @@ import (
 
 func (w marksWorld) guardianOf(t *testing.T, childID string, accepted bool) *http.Cookie {
 	t.Helper()
+	_, cookie := w.guardianWithID(t, childID, accepted)
+	return cookie
+}
+
+func (w marksWorld) guardianIDOf(t *testing.T, childID string, accepted bool) string {
+	t.Helper()
+	id, _ := w.guardianWithID(t, childID, accepted)
+	return id
+}
+
+func (w marksWorld) guardianWithID(t *testing.T, childID string, accepted bool) (string, *http.Cookie) {
+	t.Helper()
 	ctx := context.Background()
 	id, cookie := w.person(t, "Guardian of "+childID, w.groupID, false)
 	delegation, err := w.directory(t).CreateDelegation(ctx, w.leaderID, actormodels.DelegationGrant{DelegateID: id, SubjectID: childID, Kind: guardianship.GuardianKind})
@@ -23,7 +35,7 @@ func (w marksWorld) guardianOf(t *testing.T, childID string, accepted bool) *htt
 			t.Fatalf("AcceptDelegation: %v", err)
 		}
 	}
-	return cookie
+	return id, cookie
 }
 
 func TestSendMarks_AnAcceptedGuardianReadsTheChildsWorkButCannotMarkIt(t *testing.T) {

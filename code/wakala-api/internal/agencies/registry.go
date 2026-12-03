@@ -561,7 +561,7 @@ func formsProvisioned(db *gorm.DB, slug string) (bool, error) {
 }
 
 func raisableEvent(event commmodels.NotificationEvent) bool {
-	return event == commmodels.EventReportHandedOver || event == commmodels.EventPaymentLate || event == commmodels.EventPaymentListHandedOver
+	return event == commmodels.EventReportHandedOver || event == commmodels.EventPaymentLate || event == commmodels.EventPaymentListHandedOver || event == commmodels.EventWorkSubmitted
 }
 
 func (r *registry) CommManager(ctx context.Context, id string) (*mwanachamacomm.CommManager, error) {
