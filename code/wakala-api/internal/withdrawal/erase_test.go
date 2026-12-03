@@ -3,6 +3,7 @@ package withdrawal_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"wakalaserver/internal/withdrawal"
@@ -14,7 +15,7 @@ func TestAResponsibleAdultErasesInOrderThenRevokes(t *testing.T) {
 	if err != nil || outcome != withdrawal.Erased {
 		t.Fatalf("outcome %v, err %v", outcome, err)
 	}
-	want := []string{"records", "photo", "photo", "pin", "actor", "revoke"}
+	want := []string{"find", "photo", "photo", "records", "pin", "actor", "revoke"}
 	if !reflect.DeepEqual(w.trail.steps, want) {
 		t.Fatalf("steps %v, want %v", w.trail.steps, want)
 	}
@@ -80,6 +81,23 @@ func TestAFailedStepLeavesTheDelegationSoTheAdultCanRetry(t *testing.T) {
 				t.Fatalf("retry: %v %v", outcome, err)
 			}
 		})
+	}
+}
+
+func TestARetryAfterAFailedPhotoDeleteLeavesNoPhotoBehind(t *testing.T) {
+	w := newWorld(t)
+	w.photos.failOn = "photo-2"
+	if _, err := w.withdraw(w.adult, w.member); err == nil {
+		t.Fatal("the failed photo delete did not fail the withdrawal")
+	}
+	w.photos.failOn = ""
+	if outcome, err := w.withdraw(w.adult, w.member); err != nil || outcome != withdrawal.Erased {
+		t.Fatalf("retry: %v %v", outcome, err)
+	}
+	for _, id := range []string{"photo-1", "photo-2"} {
+		if !slices.Contains(w.photos.deleted, id) {
+			t.Fatalf("%s was left behind, deleted %v", id, w.photos.deleted)
+		}
 	}
 }
 
