@@ -32,16 +32,23 @@ func Shrink(data []byte, limit int) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrCannotShrink, err)
 	}
-	flat := onWhite(decoded)
-	exif := exifSegment(data)
+	if hasTransparency(decoded) {
+		return fitToLimit(data, limit, decoded.Bounds(), transparentAttempt(decoded))
+	}
+	return fitToLimit(data, limit, decoded.Bounds(), opaqueAttempt(decoded, exifSegment(data)))
+}
+
+type attempt func(width, height int) ([]byte, error)
+
+func fitToLimit(data []byte, limit int, bounds image.Rectangle, try attempt) ([]byte, error) {
 	scale := math.Sqrt(float64(limit)/float64(len(data))) * firstScaleBias
 	for {
-		width := int(float64(flat.Bounds().Dx()) * scale)
-		height := int(float64(flat.Bounds().Dy()) * scale)
+		width := int(float64(bounds.Dx()) * scale)
+		height := int(float64(bounds.Dy()) * scale)
 		if width < smallestSide || height < smallestSide {
 			return nil, fmt.Errorf("%w: %d bytes do not fit %d", ErrCannotShrink, len(data), limit)
 		}
-		out, err := encode(resize(flat, width, height), exif)
+		out, err := try(width, height)
 		if err != nil {
 			return nil, err
 		}
@@ -49,6 +56,13 @@ func Shrink(data []byte, limit int) ([]byte, error) {
 			return out, nil
 		}
 		scale *= scaleStep
+	}
+}
+
+func opaqueAttempt(decoded image.Image, exif []byte) attempt {
+	flat := onWhite(decoded)
+	return func(width, height int) ([]byte, error) {
+		return encode(resize(flat, width, height), exif)
 	}
 }
 

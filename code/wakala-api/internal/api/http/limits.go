@@ -5,6 +5,9 @@ import "time"
 const (
 	maxRequestBody = 1 << 20
 	maxGitPushBody = 64 << 20
+	maxPictureBody = 25 << 20
+
+	pictureReadWindow = time.Minute
 
 	ServerReadTimeout       = 10 * time.Second
 	ServerIdleTimeout       = 60 * time.Second

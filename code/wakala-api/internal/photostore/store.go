@@ -10,8 +10,9 @@ import (
 )
 
 const (
-	folderName     = "photos"
-	folderAudience = "staff"
+	folderName         = "photos"
+	capturedFolderName = "captured"
+	folderAudience     = "staff"
 )
 
 type Photo struct {
@@ -20,30 +21,42 @@ type Photo struct {
 	RequireTimeAndPlace bool
 }
 
+type Saved struct {
+	FileID      string
+	ContentType string
+	Size        int64
+	Captured    bool
+}
+
 type Store struct {
-	files    mwanachamafiles.FileManager
-	mu       sync.Mutex
-	folderID string
+	files   mwanachamafiles.FileManager
+	mu      sync.Mutex
+	folders map[string]string
 }
 
 func New(files mwanachamafiles.FileManager) *Store {
-	return &Store{files: files}
+	return &Store{files: files, folders: map[string]string{}}
 }
 
 func (s *Store) Save(ctx context.Context, uploaderID string, photo Photo) (string, error) {
+	saved, err := s.Put(ctx, uploaderID, photo)
+	return saved.FileID, err
+}
+
+func (s *Store) Put(ctx context.Context, uploaderID string, photo Photo) (Saved, error) {
 	content, err := Shrink(photo.Content, MaxBytes)
 	if err != nil {
-		return "", err
+		return Saved{}, err
 	}
-	folderID, err := s.folder(ctx, uploaderID)
+	folderID, err := s.folder(ctx, uploaderID, folderFor(photo.RequireTimeAndPlace))
 	if err != nil {
-		return "", err
+		return Saved{}, err
 	}
 	file, err := s.files.CreateFile(ctx, mwanachamafiles.File{FolderID: folderID, Name: photo.Name, CreatedBy: uploaderID})
 	if err != nil {
-		return "", fmt.Errorf("photostore: %w", err)
+		return Saved{}, fmt.Errorf("photostore: %w", err)
 	}
-	_, err = s.files.AddVersion(ctx, mwanachamafiles.Version{
+	version, err := s.files.AddVersion(ctx, mwanachamafiles.Version{
 		FileID:              file.ID,
 		Name:                photo.Name,
 		UploadedBy:          uploaderID,
@@ -52,9 +65,9 @@ func (s *Store) Save(ctx context.Context, uploaderID string, photo Photo) (strin
 	})
 	if err != nil {
 		_, _ = s.files.DeleteFile(ctx, file.ID)
-		return "", fmt.Errorf("photostore: %w", err)
+		return Saved{}, fmt.Errorf("photostore: %w", err)
 	}
-	return file.ID, nil
+	return Saved{FileID: file.ID, ContentType: version.ContentType, Size: version.Size, Captured: photo.RequireTimeAndPlace}, nil
 }
 
 func (s *Store) Attach(ctx context.Context, uploaderID string, answer formsmodels.Answer, photos []Photo) (formsmodels.Answer, error) {
@@ -77,26 +90,33 @@ func (s *Store) discard(ctx context.Context, ids []string) {
 	}
 }
 
-func (s *Store) folder(ctx context.Context, uploaderID string) (string, error) {
+func folderFor(captured bool) string {
+	if captured {
+		return capturedFolderName
+	}
+	return folderName
+}
+
+func (s *Store) folder(ctx context.Context, uploaderID, name string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.folderID != "" {
-		return s.folderID, nil
+	if id := s.folders[name]; id != "" {
+		return id, nil
 	}
 	folders, err := s.files.ListFolders(ctx, mwanachamafiles.FolderFilter{Audience: folderAudience})
 	if err != nil {
 		return "", fmt.Errorf("photostore: %w", err)
 	}
 	for _, f := range folders {
-		if f.Name == folderName {
-			s.folderID = f.ID
+		if f.Name == name {
+			s.folders[name] = f.ID
 			return f.ID, nil
 		}
 	}
-	made, err := s.files.CreateFolder(ctx, mwanachamafiles.Folder{Name: folderName, Audience: folderAudience, CreatedBy: uploaderID})
+	made, err := s.files.CreateFolder(ctx, mwanachamafiles.Folder{Name: name, Audience: folderAudience, CreatedBy: uploaderID})
 	if err != nil {
 		return "", fmt.Errorf("photostore: %w", err)
 	}
-	s.folderID = made.ID
+	s.folders[name] = made.ID
 	return made.ID, nil
 }
