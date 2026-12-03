@@ -10,7 +10,7 @@ Routes under `/instances/{instanceID}`, mounted by `registerScopedSettingsRoutes
 
 | Route | Answer |
 | --- | --- |
-| `GET /scoped-settings/{scope}/{id}` | `{marking, wrong, chances, keepFileDays, submitsOwnWork, from}`; `from` names the scope each value came from |
+| `GET /scoped-settings/{scope}/{id}` | `{marking, wrong, chances, keepFileDays, submitsOwnWork, pinLength, from}`; `from` names the scope each value came from |
 | `PUT /scoped-settings/{scope}/{id}` | the stored row of that scope, nulls for unset values |
 | `GET /work-submission/groups/{groupId}/seats` | `{items: [{seatId, name, submitsOwnWork}]}` |
 | `PUT /work-submission/groups/{groupId}` with `{"submitsOwnWork": false}` | the same list after the change |
@@ -36,6 +36,7 @@ These are proposals taken from the design page's recommendations, not owner deci
 - Who may write: group scope by that group's leader or the owner; seat scope by a leader of a group the person is in, or the owner; task scope by a leader of any group, or the owner.
 - Writes by a responsible adult for a seat are not built: only leaders and the owner write seat settings.
 - Task id is the id the content already uses; the hub does not check that it exists. Seat id is the actor id, group id is the group id.
+- `pinLength` is a sixth stored value, 4 to 6, default 4, on the group scope only. Adding a member to a group asks a PIN of that length; replacing a PIN takes any of four to six digits, since a member may sit in groups that differ; PINs already set keep working.
 - `submitsOwnWork` is a fifth stored value, allowed on the group and seat scope only (task is 400). Turning it off for everyone writes false on every current member.
 - Turning off for everyone also writes the group row, so later joiners are covered.
 - `ListGroupMembers` answers the seats listed for work submission, every member of the group.

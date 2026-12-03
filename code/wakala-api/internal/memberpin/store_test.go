@@ -32,13 +32,13 @@ func newStore(t *testing.T) (*Store, *gorm.DB) {
 	return store, db
 }
 
-func TestValidPINIsExactlyFourDigits(t *testing.T) {
-	for _, good := range []string{"0000", "1234", "9876"} {
+func TestValidPINIsFourToSixDigits(t *testing.T) {
+	for _, good := range []string{"0000", "1234", "98765", "123456"} {
 		if !ValidPIN(good) {
 			t.Errorf("%q refused, want accepted", good)
 		}
 	}
-	for _, bad := range []string{"", "123", "12345", "12a4", " 123", "١٢٣٤", "12 4", "1234\n"} {
+	for _, bad := range []string{"", "123", "1234567", "12a4", " 123", "١٢٣٤", "12 4", "1234\n"} {
 		if ValidPIN(bad) {
 			t.Errorf("%q accepted, want refused", bad)
 		}

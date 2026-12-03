@@ -13,6 +13,7 @@ import (
 
 	"wakalaserver/internal/agencies"
 	"wakalaserver/internal/memberpin"
+	"wakalaserver/internal/scopedsettings"
 )
 
 type memberWorld struct {
@@ -126,6 +127,87 @@ func TestMemberPin_OwnerAddsAMemberWhoBelongsToTheGroup(t *testing.T) {
 	groups, _ := um.ListGroupsForActor(context.Background(), memberID)
 	if len(groups) != 1 || groups[0].GroupID != c.groupID {
 		t.Fatalf("the member's groups: %+v, want only %s", groups, c.groupID)
+	}
+}
+
+func TestMemberPin_TheGroupsPinLengthIsAskedOfANewMember(t *testing.T) {
+	c := memberWorldOf(t)
+	settings, err := scopedsettings.NewStore(c.walk.db)
+	if err != nil {
+		t.Fatalf("scopedsettings.NewStore: %v", err)
+	}
+	c.walk.deps.ScopedSettings = settings
+	c.walk.handler = NewRouter(c.walk.deps)
+	six := 6
+	patch := scopedsettings.Patch{PinLength: scopedsettings.Field[int]{Set: true, Value: &six}}
+	if _, err := settings.Put(context.Background(), c.walk.instance, scopedsettings.Group, c.groupID, patch); err != nil {
+		t.Fatalf("Put: %v", err)
+	}
+
+	short := c.walk.call(t, "POST", c.memberrenPath(c.groupID), map[string]any{"name": "Amina", "pin": "4821"}, c.leader)
+	if short.Code != http.StatusBadRequest || !strings.Contains(short.Body.String(), "exactly 6 digits") {
+		t.Fatalf("four digits in a six-digit group: %d %s", short.Code, short.Body.String())
+	}
+	_, code := c.addMember(t, c.leader, c.groupID, "Amina", "482193")
+	if rec := c.signIn(code, "482193", "10.0.0.1"); rec.Code != http.StatusCreated {
+		t.Fatalf("sign in with six digits: %d %s", rec.Code, rec.Body.String())
+	}
+	c.addMember(t, c.otherLeader, c.otherGroup, "Baraka", "1357")
+}
+
+func TestMemberPin_TheResponsibleAdultReadsTheGroupsSignInCodes(t *testing.T) {
+	c := memberWorldOf(t)
+	member, code := c.addMember(t, c.leader, c.groupID, "Amina", "4821")
+	c.addMember(t, c.otherLeader, c.otherGroup, "Baraka", "1357")
+	path := "/instances/" + c.walk.instance + "/groups/" + c.groupID + "/sign-in-codes"
+
+	for name, as := range map[string]*http.Cookie{"owner": c.walk.owner, "leader": c.leader} {
+		rec := c.walk.call(t, "GET", path, nil, as)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", name, rec.Code, rec.Body.String())
+		}
+		items, _ := decodeObject(t, rec)["items"].([]any)
+		if len(items) != 1 {
+			t.Fatalf("%s: items %v, want only the group's member", name, items)
+		}
+		row, _ := items[0].(map[string]any)
+		if row["member_id"] != member || row["sign_in_code"] != code {
+			t.Fatalf("%s: row %v, want %s %s", name, row, member, code)
+		}
+		if strings.Contains(rec.Body.String(), "4821") {
+			t.Fatalf("%s: the answer carries the PIN", name)
+		}
+	}
+	for name, as := range map[string]*http.Cookie{"leader of another group": c.otherLeader, "member with no seat": c.stranger} {
+		if rec := c.walk.call(t, "GET", path, nil, as); rec.Code != http.StatusNotFound {
+			t.Errorf("%s: %d %s, want 404", name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestMemberPin_ANewSignInCodeReplacesTheOldOne(t *testing.T) {
+	c := memberWorldOf(t)
+	member, old := c.addMember(t, c.leader, c.groupID, "Amina", "4821")
+	path := "/instances/" + c.walk.instance + "/members/" + member + "/sign-in-code"
+
+	for name, as := range map[string]*http.Cookie{"leader of another group": c.otherLeader, "member with no seat": c.stranger} {
+		if rec := c.walk.call(t, "POST", path, nil, as); rec.Code != http.StatusNotFound {
+			t.Errorf("%s: %d %s, want 404", name, rec.Code, rec.Body.String())
+		}
+	}
+	rec := c.walk.call(t, "POST", path, nil, c.leader)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("leader asks a new code: %d %s", rec.Code, rec.Body.String())
+	}
+	fresh, _ := decodeObject(t, rec)["sign_in_code"].(string)
+	if len(fresh) != memberpin.CodeLength || fresh == old {
+		t.Fatalf("new code %q, old %q", fresh, old)
+	}
+	if got := c.signIn(old, "4821", "10.0.0.1"); got.Code != http.StatusUnauthorized {
+		t.Errorf("the old code: %d, want 401", got.Code)
+	}
+	if got := c.signIn(fresh, "4821", "10.0.0.2"); got.Code != http.StatusCreated {
+		t.Errorf("the new code with the same PIN: %d %s", got.Code, got.Body.String())
 	}
 }
 

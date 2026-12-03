@@ -10,6 +10,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"wakalaserver/internal/memberpin"
 )
 
 type Scope string
@@ -77,6 +79,7 @@ type Patch struct {
 	Chances        Field[int]    `json:"chances"`
 	KeepFileDays   Field[int]    `json:"keepFileDays"`
 	SubmitsOwnWork Field[bool]   `json:"submitsOwnWork"`
+	PinLength      Field[int]    `json:"pinLength"`
 }
 
 func ParsePatch(raw []byte) (Patch, error) {
@@ -108,6 +111,12 @@ func (p Patch) Validate(scope Scope) error {
 	if p.SubmitsOwnWork.Set && scope == Task {
 		return fmt.Errorf("%w: submitsOwnWork is for a group or a seat", ErrInvalid)
 	}
+	if p.PinLength.Set && scope != Group {
+		return fmt.Errorf("%w: pinLength is for a group", ErrInvalid)
+	}
+	if v := p.PinLength.Value; v != nil && (*v < memberpin.MinPINLength || *v > memberpin.MaxPINLength) {
+		return fmt.Errorf("%w: pinLength is %d to %d", ErrInvalid, memberpin.MinPINLength, memberpin.MaxPINLength)
+	}
 	return nil
 }
 
@@ -117,6 +126,7 @@ type Values struct {
 	Chances        *int    `json:"chances"`
 	KeepFileDays   *int    `json:"keepFileDays"`
 	SubmitsOwnWork *bool   `json:"submitsOwnWork"`
+	PinLength      *int    `json:"pinLength"`
 }
 
 type Resolved struct {
@@ -125,6 +135,7 @@ type Resolved struct {
 	Chances        int               `json:"chances"`
 	KeepFileDays   int               `json:"keepFileDays"`
 	SubmitsOwnWork bool              `json:"submitsOwnWork"`
+	PinLength      int               `json:"pinLength"`
 	From           map[string]string `json:"from"`
 }
 
@@ -137,13 +148,14 @@ type settingRow struct {
 	Chances        *int
 	KeepFileDays   *int
 	SubmitsOwnWork *bool
+	PinLength      *int
 	UpdatedAt      time.Time
 }
 
 func (settingRow) TableName() string { return "scoped_settings" }
 
 func (r settingRow) values() Values {
-	return Values{Marking: r.Marking, Wrong: r.Wrong, Chances: r.Chances, KeepFileDays: r.KeepFileDays, SubmitsOwnWork: r.SubmitsOwnWork}
+	return Values{Marking: r.Marking, Wrong: r.Wrong, Chances: r.Chances, KeepFileDays: r.KeepFileDays, SubmitsOwnWork: r.SubmitsOwnWork, PinLength: r.PinLength}
 }
 
 func apply[T any](into **T, f Field[T]) {
@@ -158,6 +170,7 @@ func (r *settingRow) apply(p Patch) {
 	apply(&r.Chances, p.Chances)
 	apply(&r.KeepFileDays, p.KeepFileDays)
 	apply(&r.SubmitsOwnWork, p.SubmitsOwnWork)
+	apply(&r.PinLength, p.PinLength)
 }
 
 type Store struct{ db *gorm.DB }
@@ -267,5 +280,6 @@ func resolveLayers(layers []layer) Resolved {
 	r.Chances, r.From["chances"] = pick(layers, func(v Values) *int { return v.Chances }, DefaultChances)
 	r.KeepFileDays, r.From["keepFileDays"] = pick(layers, func(v Values) *int { return v.KeepFileDays }, DefaultKeepFileDays)
 	r.SubmitsOwnWork, r.From["submitsOwnWork"] = pick(layers, func(v Values) *bool { return v.SubmitsOwnWork }, true)
+	r.PinLength, r.From["pinLength"] = pick(layers, func(v Values) *int { return v.PinLength }, memberpin.DefaultPINLength)
 	return r
 }

@@ -65,7 +65,7 @@ func TestNothingSetAnswersThePlatformDefaults(t *testing.T) {
 			t.Errorf("%s came from %q, want default", name, from)
 		}
 	}
-	if len(got.From) != 5 {
+	if len(got.From) != 6 {
 		t.Errorf("from names every value: %v", got.From)
 	}
 }
@@ -221,5 +221,28 @@ func TestOnlyTheThreeScopesAreKnown(t *testing.T) {
 	}
 	if _, ok := ParseScope("school"); ok {
 		t.Error("school is not a scope")
+	}
+}
+
+func TestPinLengthDefaultsToFourAndIsSetOnAGroupOnly(t *testing.T) {
+	six, seven := 6, 7
+	set := Patch{PinLength: Field[int]{Set: true, Value: &six}}
+	if err := set.Validate(Group); err != nil {
+		t.Fatalf("six on a group: %v", err)
+	}
+	for _, scope := range []Scope{Seat, Task} {
+		if err := set.Validate(scope); !errors.Is(err, ErrInvalid) {
+			t.Errorf("pinLength on %s: %v, want ErrInvalid", scope, err)
+		}
+	}
+	if err := (Patch{PinLength: Field[int]{Set: true, Value: &seven}}).Validate(Group); !errors.Is(err, ErrInvalid) {
+		t.Errorf("seven: %v, want ErrInvalid", err)
+	}
+	if got := resolveLayers(nil); got.PinLength != 4 || got.From["pinLength"] != "default" {
+		t.Errorf("default: %d from %s", got.PinLength, got.From["pinLength"])
+	}
+	held := resolveLayers([]layer{{scope: Group, values: Values{PinLength: &six}}})
+	if held.PinLength != 6 || held.From["pinLength"] != "group" {
+		t.Errorf("held: %d from %s", held.PinLength, held.From["pinLength"])
 	}
 }

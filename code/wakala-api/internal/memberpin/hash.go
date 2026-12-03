@@ -13,7 +13,12 @@ import (
 )
 
 const (
-	pinLength    = 4
+	MinPINLength     = 4
+	MaxPINLength     = 6
+	DefaultPINLength = MinPINLength
+)
+
+const (
 	saltBytes    = 16
 	keyBytes     = 32
 	argonTime    = 2
@@ -24,7 +29,7 @@ const (
 var hashSlots = make(chan struct{}, throttle.MaxConcurrentPasswordHashes)
 
 func ValidPIN(pin string) bool {
-	if len(pin) != pinLength {
+	if len(pin) < MinPINLength || len(pin) > MaxPINLength {
 		return false
 	}
 	for i := 0; i < len(pin); i++ {

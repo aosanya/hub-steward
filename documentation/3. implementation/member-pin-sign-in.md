@@ -1,16 +1,18 @@
 # Member PIN sign-in
 
-A member with no email address and no phone number signs in with a short sign-in code and a 4-digit PIN. An adult responsible for the member's group adds the member and can replace the PIN. The feature has no domain words, so any application on the hub can use it.
+A member with no email address and no phone number signs in with a short sign-in code and a PIN of four to six digits. An adult responsible for the member's group adds the member and can replace the PIN. The feature has no domain words, so any application on the hub can use it.
 
 ## Routes
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /instances/{id}/groups/{group_id}/members` | `{name, pin}` | 201 `{member_id, sign_in_code}`; 400 for a PIN that is not exactly four digits or a blank name; 404 when the caller is not responsible for the group |
-| `PUT /instances/{id}/members/{member_id}/pin` | `{pin}` | 204; 400 for a bad PIN; 404 when the member is not the caller's |
+| `POST /instances/{id}/groups/{group_id}/members` | `{name, pin}` | 201 `{member_id, sign_in_code}`; 400 for a PIN that is not digits of the group's `pinLength` ([scoped settings](scoped-settings.md), four unless set) or a blank name; 404 when the caller is not responsible for the group |
+| `GET /instances/{id}/groups/{group_id}/sign-in-codes` | none | 200 `{items: [{member_id, sign_in_code}]}` for the group's members who have one; 404 when the caller is not responsible for the group |
+| `POST /instances/{id}/members/{member_id}/sign-in-code` | none | 200 `{sign_in_code}`, a new code that replaces the old one; the PIN and a lock stay as they were; 404 when the member is not the caller's |
+| `PUT /instances/{id}/members/{member_id}/pin` | `{pin}` | 204; 400 for a PIN that is not four to six digits; 404 when the member is not the caller's |
 | `POST /auth/member-signin` | `{sign_in_code, pin}` | 201 with the `wakala_session` cookie and `{expires_at}`; 401 with one message for any failure; 429 `{locked_until}` when locked |
 
-The create route makes the actor, seats it in the group, and stores the PIN record. The sign-in code is shown once, in the create answer.
+The create route makes the actor, seats it in the group, and stores the PIN record. The sign-in code is in the create answer, and the adult responsible for the group can read it again (owner, 2026-12-03): the same adult may replace the PIN, so the code tells them nothing they could not already act on. The PIN is never readable.
 
 ## Storage
 

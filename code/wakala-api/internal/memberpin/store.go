@@ -18,7 +18,7 @@ const (
 )
 
 var (
-	ErrBadPIN   = errors.New("memberpin: a PIN is exactly four digits")
+	ErrBadPIN   = errors.New("memberpin: a PIN is four to six digits")
 	ErrNoMember = errors.New("memberpin: no such member")
 )
 
@@ -134,6 +134,54 @@ func (s *Store) ForMember(ctx context.Context, instanceID, memberID string) (Rec
 		return Record{}, false, err
 	}
 	return recordOf(rows[0]), true, nil
+}
+
+func (s *Store) Codes(ctx context.Context, instanceID string, memberIDs []string) (map[string]string, error) {
+	codes := map[string]string{}
+	if len(memberIDs) == 0 {
+		return codes, nil
+	}
+	var rows []row
+	if err := s.db.WithContext(ctx).Where("instance_id = ? AND member_id IN ?", instanceID, memberIDs).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		codes[r.MemberID] = r.SignInCode
+	}
+	return codes, nil
+}
+
+func (s *Store) ReplaceCode(ctx context.Context, instanceID, memberID string) (string, error) {
+	held, found, err := s.ForMember(ctx, instanceID, memberID)
+	if err != nil {
+		return "", err
+	}
+	if !found {
+		return "", ErrNoMember
+	}
+	for i := 0; i < codeAttempts; i++ {
+		code, err := newCode()
+		if err != nil {
+			return "", err
+		}
+		taken, err := s.codeTaken(ctx, code)
+		if err != nil {
+			return "", err
+		}
+		if taken {
+			continue
+		}
+		err = s.db.WithContext(ctx).Model(&row{}).Where("sign_in_code = ?", held.SignInCode).
+			Updates(map[string]any{"sign_in_code": code, "updated_at": time.Now().UTC()}).Error
+		if err != nil {
+			if again, _ := s.codeTaken(ctx, code); again {
+				continue
+			}
+			return "", err
+		}
+		return code, nil
+	}
+	return "", errors.New("memberpin: no free sign-in code was found")
 }
 
 func recordOf(r row) Record {
