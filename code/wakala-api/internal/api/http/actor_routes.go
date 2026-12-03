@@ -49,7 +49,7 @@ func (d *Deps) registerActorRoutes(mux *http.ServeMux, reg agencies.Registry, au
 					return
 				}
 			}
-			m = startersLeadTheirGroups(m, role, action)
+			m = startersLeadTheirGroups(m, action)
 			announced := withheldFromMembers(quietDeclinesUnseen{joinDecisionsAnnounced{UserManager: m, rooms: reg, instanceID: instanceID, rules: d.NotifyRules, agency: reg}}, action)
 			withMemberSearch(action, withInvitedGroupNames(reg, action, withScreenNames(reg, action, actorroutes.RoutesFor(announced, mount)[idx].Handler)))(w, r)
 		}))

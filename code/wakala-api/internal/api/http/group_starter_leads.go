@@ -6,7 +6,6 @@ import (
 	mwanachamaactor "github.com/aosanya/mwanachama-backend-actor"
 
 	"wakalaserver/internal/accounts"
-	"wakalaserver/internal/agencies"
 )
 
 const groupCreateAction = "actor.group.create"
@@ -15,8 +14,8 @@ type groupStarterLeads struct {
 	mwanachamaactor.UserManager
 }
 
-func startersLeadTheirGroups(m mwanachamaactor.UserManager, role, action string) mwanachamaactor.UserManager {
-	if action != groupCreateAction || role == agencies.RoleOwner {
+func startersLeadTheirGroups(m mwanachamaactor.UserManager, action string) mwanachamaactor.UserManager {
+	if action != groupCreateAction {
 		return m
 	}
 	return groupStarterLeads{m}

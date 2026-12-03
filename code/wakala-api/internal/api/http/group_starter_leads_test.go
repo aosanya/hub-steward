@@ -98,7 +98,7 @@ func TestGroupStarter_NoSeatIsGrantedWhenSeveralSeatKindsLeadAGroup(t *testing.T
 	}
 }
 
-func TestGroupStarter_OwnerStartingAGroupIsNotSeated(t *testing.T) {
+func TestGroupStarter_OwnerStartingAGroupLeadsIt(t *testing.T) {
 	w, path, _ := adultWhoMayStartGroups(t)
 	ctx := context.Background()
 	um, err := w.deps.Registry.ActorManager(ctx, w.instance)
@@ -121,7 +121,7 @@ func TestGroupStarter_OwnerStartingAGroupIsNotSeated(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListLedGroups: %v", err)
 	}
-	if len(led) != 0 {
-		t.Fatalf("owner leads %d groups, want none", len(led))
+	if len(led) != 1 || led[0].Name != "Owner circle" {
+		t.Fatalf("groups led by the owner = %v, want Owner circle", led)
 	}
 }
