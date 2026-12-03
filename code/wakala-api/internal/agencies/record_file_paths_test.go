@@ -13,7 +13,7 @@ func question(prompt string, kind formsmodels.AnswerType) formsmodels.Question {
 }
 
 func landsInWith(fieldMap map[string]string) formsmodels.LandsIn {
-	return formsmodels.LandsIn{Record: "catalog.entry", KeyedBy: []string{"holder", "week"}, FieldMap: fieldMap}
+	return formsmodels.LandsIn{Record: "catalog.entry", KeyedBy: []string{"member", "week"}, FieldMap: fieldMap}
 }
 
 func TestOnlyPhotoAndFileAnswersAreNamedAsHoldingFileIds(t *testing.T) {
@@ -81,7 +81,7 @@ func TestTheNamedPathsAreWhereTheLandedRecordHoldsTheFileIds(t *testing.T) {
 		t.Fatal(err)
 	}
 	fields := map[string]any{"photos": []string{"f-1", "f-2"}, "score": 3}
-	if err := writerOver(cm).Write(ctx, landed("entry", map[string]string{"holder": "h-1", "week": "w5"}, fields)); err != nil {
+	if err := writerOver(cm).Write(ctx, landed("entry", map[string]string{"member": "h-1", "week": "w5"}, fields)); err != nil {
 		t.Fatal(err)
 	}
 	erased, err := cm.EraseRecordsOfHolder(ctx, "h-1", paths...)
