@@ -33,6 +33,10 @@ type RecordSource interface {
 	ListRecords(ctx context.Context, holderID string) ([]catmodels.Record, error)
 }
 
+type RecordWriter interface {
+	PutRecord(ctx context.Context, r catmodels.Record) (catmodels.Record, error)
+}
+
 type Photo struct {
 	FileID      string
 	ContentType string
@@ -51,6 +55,7 @@ type AuditLog interface {
 type Deps struct {
 	Delegations guardianship.DelegationLister
 	Records     RecordSource
+	Writer      RecordWriter
 	Photos      PhotoSource
 	Audit       AuditLog
 	Config      Config
@@ -74,6 +79,7 @@ type plan struct {
 }
 
 type resolved struct {
-	ref   photoRef
-	photo Photo
+	record catmodels.Record
+	ref    photoRef
+	photo  Photo
 }

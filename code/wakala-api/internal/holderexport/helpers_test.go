@@ -40,10 +40,24 @@ type fakeClock struct{ at time.Time }
 
 func (c *fakeClock) now() time.Time { return c.at }
 
-type fakeRecords struct{ byHolder map[string][]catmodels.Record }
+type fakeRecords struct {
+	byHolder map[string][]catmodels.Record
+	puts     int
+}
 
 func (f *fakeRecords) ListRecords(_ context.Context, holderID string) ([]catmodels.Record, error) {
 	return f.byHolder[holderID], nil
+}
+
+func (f *fakeRecords) PutRecord(_ context.Context, r catmodels.Record) (catmodels.Record, error) {
+	records := f.byHolder[r.HolderID]
+	for i := range records {
+		if records[i].ID == r.ID {
+			records[i] = r
+		}
+	}
+	f.puts++
+	return r, nil
 }
 
 type fakePhotos struct{ held map[string]string }
@@ -111,6 +125,7 @@ func newWorld(t *testing.T) *world {
 	w.deps = holderexport.Deps{
 		Delegations: um,
 		Records:     w.records,
+		Writer:      w.records,
 		Photos:      w.photos,
 		Audit:       w.audit,
 		Config:      holderexport.Config{PhotoPaths: []string{"photos"}, LargestPhotosBytes: 1000},
