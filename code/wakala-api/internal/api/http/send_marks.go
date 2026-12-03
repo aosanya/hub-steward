@@ -14,38 +14,38 @@ import (
 )
 
 const (
-	markEvidenceCap    = 256 * 1024
 	markLatestSubject  = "mark"
 	markHistorySubject = "mark_history"
 )
 
 var (
-	errMarkRefused  = errors.New("marking this work is for a mentor of one of the member's groups")
-	errMarkInvalid  = errors.New("invalid marks")
-	errMarkTooLarge = errors.New("a criterion's evidence is over the 256 KB cap")
-	errWorkUnknown  = errors.New("no such work")
-	errMarksNotKept = errors.New("this agency keeps no records for marks")
-	errMarkOwnWork  = errors.New("a member cannot mark their own work")
-	errNoCriteria   = errors.New("the form has no criteria")
+	errMarkRefused   = errors.New("marking this work is for a mentor of one of the member's groups")
+	errMarkInvalid   = errors.New("invalid marks")
+	errMarkPicture   = errors.New("picture not found")
+	errWorkUnknown   = errors.New("no such work")
+	errMarksNotKept  = errors.New("this agency keeps no records for marks")
+	errMarkOwnWork   = errors.New("a member cannot mark their own work")
+	errNoCriteria    = errors.New("the form has no criteria")
+	errMemberUnnamed = errors.New("name the member who sent the work in member_id")
 )
 
 type workMark struct {
-	FormID     string          `json:"form_id"`
-	WorkID     string          `json:"work_id"`
-	QuestionID string          `json:"question_id"`
-	Right      bool            `json:"right"`
-	Comment    string          `json:"comment"`
-	Evidence   json.RawMessage `json:"evidence,omitempty"`
-	MarkedBy   string          `json:"marked_by"`
-	MarkedAt   string          `json:"marked_at"`
-	Sequence   int             `json:"sequence"`
+	FormID     string `json:"form_id"`
+	WorkID     string `json:"work_id"`
+	QuestionID string `json:"question_id"`
+	Right      bool   `json:"right"`
+	Comment    string `json:"comment"`
+	PictureID  string `json:"evidence_file_id,omitempty"`
+	MarkedBy   string `json:"marked_by"`
+	MarkedAt   string `json:"marked_at"`
+	Sequence   int    `json:"sequence"`
 }
 
 type markGiven struct {
-	QuestionID string          `json:"question_id"`
-	Right      bool            `json:"right"`
-	Comment    string          `json:"comment"`
-	Evidence   json.RawMessage `json:"evidence"`
+	QuestionID string `json:"question_id"`
+	Right      bool   `json:"right"`
+	Comment    string `json:"comment"`
+	PictureID  string `json:"evidence_file_id"`
 }
 
 type marksGiven struct {
@@ -122,7 +122,7 @@ func (b markBook) put(ctx context.Context, memberID string, m workMark) error {
 	if _, err := b.records.PutRecord(ctx, latest); err != nil {
 		return err
 	}
-	history := catalog.Record{SubjectID: markHistorySubject, HolderID: memberID, ScopeID: scope + ":" + strconv.Itoa(m.Sequence), Doc: string(doc)}
+	history := catalog.Record{SubjectID: markHistorySubject, HolderID: memberID, ScopeID: scope + ":" + strconv.Itoa(m.Sequence) + ":" + m.MarkedBy + ":" + m.MarkedAt, Doc: string(doc)}
 	_, err = b.records.PutRecord(ctx, history)
 	return err
 }
@@ -181,9 +181,6 @@ func (b markBook) checked(given marksGiven) error {
 	}
 	seen := map[string]bool{}
 	for _, m := range given.Marks {
-		if len(m.Evidence) > markEvidenceCap {
-			return errMarkTooLarge
-		}
 		if !wanted[m.QuestionID] {
 			return fmt.Errorf("%w: %q is not a criterion of this form", errMarkInvalid, m.QuestionID)
 		}
@@ -212,6 +209,8 @@ func (b markBook) markAll(ctx context.Context, memberID, workID, markedBy string
 	if err := b.checked(given); err != nil {
 		return nil, err
 	}
+	unlock := lockWork(memberID, workID)
+	defer unlock()
 	at := time.Now().UTC().Format(time.RFC3339Nano)
 	stored := map[string]workMark{}
 	for _, g := range given.Marks {
@@ -219,7 +218,7 @@ func (b markBook) markAll(ctx context.Context, memberID, workID, markedBy string
 		if err != nil {
 			return nil, err
 		}
-		m := workMark{FormID: b.formID, WorkID: workID, QuestionID: g.QuestionID, Right: g.Right, Comment: g.Comment, Evidence: g.Evidence, MarkedBy: markedBy, MarkedAt: at, Sequence: earlier.Sequence + 1}
+		m := workMark{FormID: b.formID, WorkID: workID, QuestionID: g.QuestionID, Right: g.Right, Comment: g.Comment, PictureID: g.PictureID, MarkedBy: markedBy, MarkedAt: at, Sequence: earlier.Sequence + 1}
 		if err := b.put(ctx, memberID, m); err != nil {
 			return nil, err
 		}

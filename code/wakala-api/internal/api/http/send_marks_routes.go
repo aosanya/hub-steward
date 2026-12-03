@@ -76,11 +76,9 @@ func writeMarkingErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errMarkRefused), errors.Is(err, errMarkOwnWork):
 		writeErr(w, http.StatusForbidden, err.Error())
-	case errors.Is(err, errWorkUnknown):
+	case errors.Is(err, errWorkUnknown), errors.Is(err, errMarkPicture):
 		writeErr(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, errMarkTooLarge):
-		writeErr(w, http.StatusRequestEntityTooLarge, err.Error())
-	case errors.Is(err, errMarkInvalid), errors.Is(err, errNoCriteria):
+	case errors.Is(err, errMarkInvalid), errors.Is(err, errNoCriteria), errors.Is(err, errMemberUnnamed):
 		writeErr(w, http.StatusBadRequest, err.Error())
 	default:
 		writeInstanceErr(w, err)
@@ -114,17 +112,15 @@ func (k markingDesk) mentors(ctx context.Context, memberID string) error {
 	return errMarkRefused
 }
 
-func (k markingDesk) workOf(ctx context.Context, workID string) (formsmodels.Submission, error) {
-	sent, err := k.forms.ListSubmissions(ctx, k.book.formID, "", "", "")
-	if err != nil {
-		return formsmodels.Submission{}, err
+func (k markingDesk) workOf(ctx context.Context, workID, memberID string) (formsmodels.Send, error) {
+	if memberID == "" {
+		return formsmodels.Send{}, errMemberUnnamed
 	}
-	for _, s := range sent {
-		if s.ID == workID {
-			return s, nil
-		}
+	send, err := k.forms.GetSend(ctx, k.book.formID, workID, memberID)
+	if errors.Is(err, forms.ErrSubmissionNotFound) {
+		return formsmodels.Send{}, errWorkUnknown
 	}
-	return formsmodels.Submission{}, errWorkUnknown
+	return send, err
 }
 
 func (k markingDesk) nameOf(ctx context.Context, memberID string) string {
@@ -161,19 +157,15 @@ func listWaitingWork(w http.ResponseWriter, r *http.Request, k markingDesk) {
 
 func readWorkToMark(w http.ResponseWriter, r *http.Request, k markingDesk) {
 	ctx := r.Context()
-	work, err := k.workOf(ctx, r.PathValue("send_id"))
+	send, err := k.workOf(ctx, r.PathValue("send_id"), r.URL.Query().Get("member_id"))
 	if err == nil {
-		err = k.mayMark(ctx, work.MemberID)
+		err = k.mayMark(ctx, send.Submission.MemberID)
 	}
 	if err != nil {
 		writeMarkingErr(w, err)
 		return
 	}
-	send, err := k.forms.GetSend(ctx, k.book.formID, work.ID, work.MemberID)
-	if err != nil {
-		writeMarkingErr(w, err)
-		return
-	}
+	work := send.Submission
 	held, err := k.book.ofWork(ctx, work.MemberID, work.ID)
 	if err != nil {
 		writeMarkingErr(w, err)
@@ -184,17 +176,22 @@ func readWorkToMark(w http.ResponseWriter, r *http.Request, k markingDesk) {
 
 func putMarks(w http.ResponseWriter, r *http.Request, k markingDesk) {
 	ctx := r.Context()
-	work, err := k.workOf(ctx, r.PathValue("send_id"))
+	send, err := k.workOf(ctx, r.PathValue("send_id"), r.URL.Query().Get("member_id"))
 	if err == nil {
-		err = k.mayMark(ctx, work.MemberID)
+		err = k.mayMark(ctx, send.Submission.MemberID)
 	}
 	if err != nil {
 		writeMarkingErr(w, err)
 		return
 	}
+	work := send.Submission
 	var given marksGiven
 	if err := readJSON(r, &given); err != nil {
 		writeReadErr(w, err)
+		return
+	}
+	if err := k.markerOwnsPictures(ctx, given); err != nil {
+		writeMarkingErr(w, err)
 		return
 	}
 	stored, err := k.book.markAll(ctx, work.MemberID, work.ID, k.caller, given)

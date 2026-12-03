@@ -14,10 +14,10 @@ A mark is a catalog Record, as decided (D-70). A Record is keyed by subject, hol
 
 | Record | Subject | Holder | Scope | Doc |
 | --- | --- | --- | --- | --- |
-| latest mark | `mark` | the member alone (D-75) | `form:work:criterion` | form_id, work_id, question_id, right, comment, evidence, marked_by, marked_at, sequence |
-| every mark (D-71) | `mark_history` | the member alone | `form:work:criterion:sequence` | the same document |
+| latest mark | `mark` | the member alone (D-75) | `form:work:criterion` | form_id, work_id, question_id, right, comment, evidence_file_id, marked_by, marked_at, sequence |
+| every mark (D-71) | `mark_history` | the member alone | `form:work:criterion:sequence:marked_by:marked_at` | the same document |
 
-Marking writes both. A later mark replaces the latest record and adds one history record. Listing the whole sequence by member needs ISS-303's list-by-holder route and is not built.
+Marking writes both, one call at a time per member's work inside the process. The history key carries the marker and the time as well as the sequence, so two simultaneous marks, even from two processes, never replace each other's history row. The catalog offers no add-in-place or compare-and-set for a record, so across processes the sequence number of the two can still be equal; the time orders them. A later mark replaces the latest record and adds one history record. Listing the whole sequence by member needs ISS-303's list-by-holder route and is not built.
 
 ## Routes
 
@@ -26,8 +26,10 @@ Mounted beside the existing forms routes, under `/instances/{id}/forms/forms/{fo
 | Route | Answer |
 | --- | --- |
 | GET `/sends/to-mark` | `{items:[{work_id, member_id, member_name, sent_at, criteria_marked, criteria_total}]}` waiting work, oldest first, only for members the caller mentors |
-| GET `/sends/{send_id}/to-mark` | `{work_id, member_id, member_name, sent_at, criteria:[{question_id, prompt, typed_answer, working_file_ids, mark?}]}`, one row per criterion |
-| PUT `/sends/{send_id}/marks` | body `{marks:[{question_id, right, comment, evidence}]}`, one per criterion; answer `{marks:[...]}` |
+| GET `/sends/{send_id}/to-mark?member_id=` | `{work_id, member_id, member_name, sent_at, criteria:[{question_id, prompt, typed_answer, working_file_ids, mark?}]}`, one row per criterion |
+| PUT `/sends/{send_id}/marks?member_id=` | body `{marks:[{question_id, right, comment, evidence_file_id?}]}`, one per criterion; `evidence_file_id` is the id of a picture the marker made through `POST /instances/{id}/pictures` (a drawing is a picture, D-99), a file the marker did not create answers 404; answer `{marks:[...]}` |
+
+`member_id` names the member who sent the work, as the waiting list already returns it, so the work is read by id with the forms manager's `GetSend` instead of listing every send of the form. A missing `member_id` answers 400, a member who sent no such work answers 404.
 | GET `/sends/{send_id}` (existing) | now also returns `marks` for the member who sent it |
 
 ## Who may read and mark (D-73)
@@ -39,8 +41,8 @@ Mounted beside the existing forms routes, under `/instances/{id}/forms/forms/{fo
 
 ## Assumptions to confirm
 
-- A PenPaperTablet sum is a criterion and its strokes are evidence; the app maps the words.
-- Evidence is stored as bounded JSON in the mark's document, at most 256 KB per criterion, because the hub has no files route to hold one file per criterion.
+- A PenPaperTablet sum is a criterion and the mentor's drawing is its evidence; the app maps the words.
+- Evidence is the file id of a picture, never inline JSON, so there is no size cap on the mark. The id is kept in the mark and in each history row. The picture folder's audience is staff, so a member reading their own marks gets the id but may not be able to read the file; that read is not built.
 - The mark is written with the catalog's `PutRecord` directly, not through a form's `lands_in`, because a mark is not a send of a form; the key already follows D-75 (holder alone, work and criterion in the scope).
 - Waiting work is a send with at least one criterion unmarked, oldest first; one call marks every criterion of the work.
 - A mentor means a group leader; the guardian read in D-73 has no concept in the hub yet and is not built.
