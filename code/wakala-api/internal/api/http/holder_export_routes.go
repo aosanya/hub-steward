@@ -101,6 +101,7 @@ func (e *holderExports) depsFor(ctx context.Context, instanceID string, wiring a
 	return holderexport.Deps{
 		Delegations: directory,
 		Records:     holderexport.CatalogRecords{Catalog: catalog, Subjects: wiring.Subjects},
+		Writer:      catalog,
 		Photos:      holderexport.LinkedPhotos{Links: links},
 		Audit:       e.d.Audit,
 		Config:      holderexport.Config{PhotoPaths: wiring.PhotoPaths, LargestPhotosBytes: largestExportPhotosBytes, MinutesBetween: wiring.MinutesBetween},
