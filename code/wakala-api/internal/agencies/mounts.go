@@ -16,6 +16,8 @@ const (
 
 	MountAssets = "assets"
 
+	MountFiles = "files"
+
 	MountPolls = "polls"
 
 	MountMarket = "market"

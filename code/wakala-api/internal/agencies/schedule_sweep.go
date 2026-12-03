@@ -14,6 +14,8 @@ type SweepReport struct {
 	MessagesSent   int
 	DeliveriesGone int64
 	LateReminders  int
+	PhotosRemoved  int
+	PhotosWarned   int
 	FailedAgencies []string
 }
 
@@ -36,12 +38,18 @@ func Sweep(ctx context.Context, reg Registry, now time.Time, logger *slog.Logger
 		report.DeliveriesGone += pruned
 		reminded, lateErr := sweepLateBills(ctx, reg, inst.ID, now)
 		report.LateReminders += reminded
-		if taskErr != nil || commErr != nil || pruneErr != nil || lateErr != nil {
+		removed, photoErr := sweepPhotoExpiry(ctx, reg, inst.ID, now)
+		report.PhotosRemoved += removed
+		warned, warnErr := sweepPhotoWarning(ctx, reg, inst.ID, now)
+		report.PhotosWarned += warned
+		if taskErr != nil || commErr != nil || pruneErr != nil || lateErr != nil || photoErr != nil || warnErr != nil {
 			report.FailedAgencies = append(report.FailedAgencies, inst.ID)
 			logSweepFailure(logger, inst.ID, "repeating tasks", taskErr)
 			logSweepFailure(logger, inst.ID, "standing messages", commErr)
 			logSweepFailure(logger, inst.ID, "push deliveries", pruneErr)
 			logSweepFailure(logger, inst.ID, "late bills", lateErr)
+			logSweepFailure(logger, inst.ID, "photo expiry", photoErr)
+			logSweepFailure(logger, inst.ID, "photo warning", warnErr)
 		}
 	}
 	return report, nil
@@ -98,8 +106,8 @@ func RunScheduleSweep(ctx context.Context, reg Registry, interval time.Duration,
 		if err != nil && ctx.Err() == nil && logger != nil {
 			logger.Error("schedule sweep failed", "error", err.Error())
 		}
-		if err == nil && logger != nil && (report.PeriodsMade > 0 || report.MessagesSent > 0 || len(report.FailedAgencies) > 0) {
-			logger.Info("schedule sweep", "agencies", report.Agencies, "periods_made", report.PeriodsMade, "messages_sent", report.MessagesSent, "failed_agencies", len(report.FailedAgencies))
+		if err == nil && logger != nil && (report.PeriodsMade > 0 || report.MessagesSent > 0 || report.PhotosRemoved > 0 || report.PhotosWarned > 0 || len(report.FailedAgencies) > 0) {
+			logger.Info("schedule sweep", "agencies", report.Agencies, "periods_made", report.PeriodsMade, "messages_sent", report.MessagesSent, "photos_removed", report.PhotosRemoved, "photos_warned", report.PhotosWarned, "failed_agencies", len(report.FailedAgencies))
 		}
 		select {
 		case <-ctx.Done():
