@@ -39,7 +39,7 @@ func newWarningFixture(t *testing.T) *warningFixture {
 		rules: photoWarningRules{
 			photoExpiryRules: base.rules,
 			WarningDays:      7,
-			ExportRoute:      DefaultExportRoute,
+			ExportRoute:      "/instances/school/holders/{holder_id}/export",
 			NamePath:         "title",
 		},
 	}
@@ -75,7 +75,7 @@ func TestTheResponsibleAdultIsToldOnceAWeekBeforeMarkedWorkIsDeleted(t *testing.
 	if got.ActorID != "ada-parent" || got.SubjectKind != commmodels.SubjectRecord || got.SubjectID == "" {
 		t.Fatalf("notification = %+v", got)
 	}
-	want := map[string]string{"work": "Fractions page", "delete_on": expiryNow.AddDate(0, 0, 4).Format(dueDateLayout), "export_route": "/holders/ada/export"}
+	want := map[string]string{"work": "Fractions page", "delete_on": expiryNow.AddDate(0, 0, 4).Format(dueDateLayout), "export_route": "/instances/school/holders/ada/export"}
 	for key, value := range want {
 		if got.Names[key] != value {
 			t.Fatalf("names[%s] = %q, want %q (all %v)", key, got.Names[key], value, got.Names)

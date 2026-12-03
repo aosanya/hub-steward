@@ -56,3 +56,16 @@ func TestAnImportRefusesAFileWiringValueOfTheWrongShape(t *testing.T) {
 		})
 	}
 }
+
+func TestAnImportedAgencyCarriesItsPhotoWarningSettings(t *testing.T) {
+	w := newStepRunWalk(t, nil)
+	instance := importedSettings(t, w, settingsAgencyWith(t, `{"file_expiry.export_route": "/export/{holder_id}", "file_expiry.work_name_path": "page.title"}`))
+
+	want := map[string]string{"file_expiry.export_route": "/export/{holder_id}", "file_expiry.work_name_path": "page.title"}
+	for key, value := range want {
+		got, err := settingOf(t, w, instance, key)
+		if err != nil || got != value {
+			t.Errorf("%s: got %q, %v; want %q", key, got, err, value)
+		}
+	}
+}

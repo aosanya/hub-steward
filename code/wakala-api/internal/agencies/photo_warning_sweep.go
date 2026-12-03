@@ -16,7 +16,7 @@ func sweepPhotoWarning(ctx context.Context, reg Registry, instanceID string, now
 	if err != nil {
 		return 0, err
 	}
-	rules, err := loadPhotoWarningRules(ctx, catalog, forms)
+	rules, err := loadPhotoWarningRules(ctx, instanceID, catalog, forms)
 	if err != nil || rules == nil {
 		return 0, err
 	}

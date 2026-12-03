@@ -35,6 +35,8 @@ var AgencyLimits = []AgencyLimit{
 	{Key: FileExpirySentPathSetting, Kind: DocPath},
 	{Key: FileExpiryMarkFormSetting, Kind: Text},
 	{Key: FileExpiryMarkedPathSetting, Kind: DocPath},
+	{Key: FileExpiryExportRouteSetting, Kind: Text},
+	{Key: FileExpiryWorkNamePathSetting, Kind: DocPath},
 }
 
 func AgencyLimitKeys() []string {
