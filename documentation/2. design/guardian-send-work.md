@@ -48,7 +48,9 @@ Rules of the send:
 
 ## Where it lives
 
-`internal/guardianship`: the children read, the pages read and the send, with the filer, the lister of delegations, the names of actors, the namer of pictures and the lister of pages as small interfaces, so a test needs no database. The mount of the three routes in `internal/api/http` and the wiring of the real managers wait for the files backend tag and the picture route (ISS-310), which are not merged; this branch builds and tests the package against stubs and does not wire a route that cannot build for anyone else.
+`internal/guardianship`: `Desk` with the children read, the pages read and the send, with the filer, the lister of delegations, the names of actors, the namer of pictures and the lister of pages as small interfaces, so a test needs no database. `internal/api/http/guardian_send_routes.go` mounts the three routes and maps the errors (a refused caller, a missing child and another member's picture are all 404 with one body).
+
+The routes are registered only when `Deps.GuardianPictures` is set. Nothing sets it on this branch: the namer is `photostore.Store.Name` of ISS-310, which is not merged, and its result type differs from `guardianship.Named`, so the wiring is one small adapter that also turns `photostore.ErrNotYours` into `guardianship.ErrPictureNotMine`. It is left to the issue that merges ISS-310, so this branch builds without that branch and no route is exposed that cannot name pictures safely.
 
 ## Not decided here
 
