@@ -51,6 +51,7 @@ func NewRouter(d *Deps) http.Handler {
 	d.registerApprovalRoutes(mux, auth)
 	d.registerActorRoutes(mux, d.Registry, auth)
 	registerMemberRemovalRoutes(mux, d.Registry, auth)
+	registerWithdrawalRoute(mux, d, auth)
 	registerAgencyRoleLinkRoute(mux, d, auth)
 	registerCallerRolesRoute(mux, d, auth)
 	registerGroupRoleRoutes(mux, d, auth)

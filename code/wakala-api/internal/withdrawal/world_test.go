@@ -1,0 +1,165 @@
+package withdrawal_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	actor "github.com/aosanya/mwanachama-backend-actor"
+	"github.com/aosanya/mwanachama-backend-actor/models"
+	"github.com/glebarez/sqlite"
+	"gorm.io/gorm"
+
+	"wakalaserver/internal/guardianship"
+	"wakalaserver/internal/withdrawal"
+)
+
+type trail struct{ steps []string }
+
+func (t *trail) add(step string) { t.steps = append(t.steps, step) }
+
+type fakeRecords struct {
+	trail    *trail
+	photoIDs []string
+	err      error
+	holders  []string
+}
+
+func (f *fakeRecords) EraseRecordsOfHolder(_ context.Context, holderID string) ([]string, error) {
+	f.trail.add("records")
+	f.holders = append(f.holders, holderID)
+	return f.photoIDs, f.err
+}
+
+type fakePhotos struct {
+	trail   *trail
+	deleted []string
+	err     error
+}
+
+func (f *fakePhotos) DeleteFile(_ context.Context, id string) error {
+	f.trail.add("photo")
+	if f.err != nil {
+		return f.err
+	}
+	f.deleted = append(f.deleted, id)
+	return nil
+}
+
+type fakePins struct {
+	trail *trail
+	err   error
+}
+
+func (f *fakePins) DeleteForMember(context.Context, string) error {
+	f.trail.add("pin")
+	return f.err
+}
+
+type watchedDirectory struct {
+	actor.UserManager
+	trail *trail
+}
+
+func (d watchedDirectory) EraseActor(ctx context.Context, id, by string) (models.ActorErasure, error) {
+	d.trail.add("actor")
+	return d.UserManager.EraseActor(ctx, id, by)
+}
+
+func (d watchedDirectory) RevokeDelegation(ctx context.Context, id, by string) (models.Delegation, error) {
+	d.trail.add("revoke")
+	return d.UserManager.RevokeDelegation(ctx, id, by)
+}
+
+type world struct {
+	ctx        context.Context
+	um         actor.UserManager
+	trail      *trail
+	records    *fakeRecords
+	photos     *fakePhotos
+	pins       *fakePins
+	adult      string
+	member     string
+	stranger   string
+	delegation models.Delegation
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec, err := actor.SpecFor("guardianship")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := actor.Provision(db, spec); err != nil {
+		t.Fatal(err)
+	}
+	um, err := actor.NewUserManager(db, spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := &trail{}
+	w := &world{
+		ctx: context.Background(), um: um, trail: tr,
+		records: &fakeRecords{trail: tr, photoIDs: []string{"photo-1", "photo-2"}},
+		photos:  &fakePhotos{trail: tr},
+		pins:    &fakePins{trail: tr},
+	}
+	ids := map[string]string{}
+	for _, name := range []string{"adult", "member", "stranger", "organiser"} {
+		a, err := um.CreateActor(w.ctx, actor.Actor{DisplayName: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids[name] = a.ID
+	}
+	w.adult, w.member, w.stranger = ids["adult"], ids["member"], ids["stranger"]
+	grant := models.DelegationGrant{DelegateID: w.adult, SubjectID: w.member, Kind: guardianship.GuardianKind}
+	if w.delegation, err = um.CreateDelegation(w.ctx, ids["organiser"], grant); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := um.AcceptDelegation(w.ctx, w.delegation.ID, w.adult); err != nil {
+		t.Fatal(err)
+	}
+	return w
+}
+
+func (w *world) services() withdrawal.Services {
+	return withdrawal.Services{
+		Directory: watchedDirectory{UserManager: w.um, trail: w.trail},
+		Records:   w.records,
+		Photos:    w.photos,
+		Pins:      w.pins,
+	}
+}
+
+func (w *world) withdraw(caller, member string) (withdrawal.Outcome, error) {
+	return withdrawal.Eraser{}.Withdraw(w.ctx, w.services(), caller, member)
+}
+
+func (w *world) actorExists(t *testing.T) bool {
+	t.Helper()
+	_, err := w.um.GetActor(w.ctx, w.member)
+	if err != nil && !errors.Is(err, actor.ErrActorNotFound) {
+		t.Fatal(err)
+	}
+	return err == nil
+}
+
+func (w *world) delegationNow(t *testing.T) models.Delegation {
+	t.Helper()
+	all, err := w.um.ListDelegationsOfKind(w.ctx, w.adult, guardianship.GuardianKind)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range all {
+		if d.ID == w.delegation.ID {
+			return d
+		}
+	}
+	t.Fatal("delegation vanished")
+	return models.Delegation{}
+}
