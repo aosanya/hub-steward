@@ -6,7 +6,7 @@ Built from the HUB31 design page (kept on its own branch) using its recommended 
 
 The kind a seat invitation grants is data of the agency: the catalog setting `invited_seat_kind` (in the form records catalog) holds the name of an actor role kind. The name is matched without regard to case against kinds that are not retired. An agency with no such setting, or naming no live kind, answers 422 on an invitation and an empty list. The caller never names the kind, so a group leader cannot grant another one; changing the setting needs the right to write catalog settings.
 
-The settings importer knows `invited_seat_kind` as a text setting, and the PenPaperTablet template sets it to `Tutor` (ISS-313). The template import creates no actor role kind of that name, so an invitation answers 422 until the kind exists.
+The settings importer knows `invited_seat_kind` as a text setting, and the PenPaperTablet template sets it to `Tutor` (ISS-313). When the imported file names one of its own roles in `invited_seat_kind`, the import also creates the actor role kind for that role, linked to it by its definition role id, so an invitation works right after the import and a later publish reuses the kind (ISS-319). A name that matches no role of the file creates nothing, and an invitation answers 422 until a kind of that name exists.
 
 ## Routes
 
@@ -20,7 +20,7 @@ All under `/instances/{instanceID}`.
 
 ## Assumptions to confirm
 
-1. The invited seat is an existing role kind of the group's agency, named by the setting above; no kind is created.
+1. The invited seat is an existing role kind of the group's agency, named by the setting above; only the template import creates one.
 2. The group's leaders and the instance owner may invite and list; the gate is the one the invitation batch uses, with the same permission codes (`actor.invitation.send_batch` for residents).
 3. An address that already has an account is reused and invited; an address that is already a member of the group answers 409, even when that member holds no such seat.
 4. A pending seat is listed with state `invited` and the email as the name; once the seat is held the list shows the holder by display name, or by the email when the display name is empty.

@@ -98,6 +98,7 @@ func (in importRequest) settingValues() map[string]string {
 }
 
 func (im *importer) applySettings(ctx context.Context, reg agencies.Registry, instanceID string, in importRequest) {
+	im.applyInvitedSeatKind(ctx, reg, instanceID, in)
 	values := in.settingValues()
 	if len(values) == 0 {
 		return
