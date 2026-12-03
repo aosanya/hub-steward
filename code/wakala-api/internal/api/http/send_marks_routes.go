@@ -35,6 +35,7 @@ func (d *Deps) registerSendMarkRoutes(mux *http.ServeMux, reg agencies.Registry,
 	}
 	mux.HandleFunc("GET "+marksPathPrefix+"/to-mark", auth.require(d.markingHandler(reg, listWaitingWork)))
 	mux.HandleFunc("GET "+marksPathPrefix+"/{send_id}/to-mark", auth.require(d.markingHandler(reg, readWorkToMark)))
+	mux.HandleFunc("GET "+marksPathPrefix+"/{send_id}/marks", auth.require(d.markingHandler(reg, readMarksOfWork)))
 	mux.HandleFunc("PUT "+marksPathPrefix+"/{send_id}/marks", auth.require(d.markingHandler(reg, putMarks)))
 	mux.HandleFunc("POST "+marksPathPrefix+"/{send_id}/marking-done", auth.require(d.markingHandler(reg, putMarkingDone)))
 }
@@ -254,11 +255,11 @@ func withMarks(r *http.Request, reg agencies.Registry, body []byte) ([]byte, err
 		return nil, err
 	}
 	book := markBook{records: records, formID: r.PathValue("form_id"), criteria: criteria}
-	held, err := book.ofWork(ctx, accounts.IDFromContext(ctx), submission.ID)
+	read, err := book.shown(ctx, accounts.IDFromContext(ctx), submission.ID, true)
 	if err != nil {
 		return nil, err
 	}
-	marks, err := json.Marshal(book.inCriterionOrder(held))
+	marks, err := json.Marshal(read.Marks)
 	if err != nil {
 		return nil, err
 	}

@@ -39,15 +39,22 @@ Mounted beside the existing forms routes, under `/instances/{id}/forms/forms/{fo
 - The agency owner and agents who are not mentors are refused. The catalog's own record routes (`/forms-catalog/records/{subject}` and counts, and the matching tools) answer not found for subjects `mark` and `mark_history`, so the owner cannot read marks through them.
 - A member cannot mark their own work.
 
+## Done-marking (D-104)
+
+- `POST .../forms/{form_id}/sends/{send_id}/marking-done?member_id=` is the mentor's route. It needs a mark on every criterion first (400 otherwise), answers 409 on a second call, and answers as for unknown work (404) to the member, a leader of another group and the owner. The note is a catalog record of subject `marking_done`, scope form and work, holder the member; the catalog record routes answer not found for it like the mark subjects.
+- `GET .../sends/{send_id}/marks?member_id=` reads the marks with `marking_done`. The mentor always gets them. The member and the responsible adult (accepted guardian delegation, `internal/guardianship`) get an empty list until done-marking and the marks after it. Anyone else is answered as for unknown work.
+- The send the member reads carries no marks until done-marking.
+- A mark changed after done-marking is still accepted and carries `changed_at`, the time of that change; a mark put again unchanged keeps the `changed_at` it had. Every version stays kept in `mark_history`.
+
 ## Assumptions to confirm
 
 - A PenPaperTablet sum is a criterion and the mentor's drawing is its evidence; the app maps the words.
 - Evidence is the file id of a picture, never inline JSON, so there is no size cap on the mark. The id is kept in the mark and in each history row. The picture folder's audience is staff, so a member reading their own marks gets the id but may not be able to read the file; that read is not built.
 - The mark is written with the catalog's `PutRecord` directly, not through a form's `lands_in`, because a mark is not a send of a form; the key already follows D-75 (holder alone, work and criterion in the scope).
 - Waiting work is a send with at least one criterion unmarked, oldest first; one call marks every criterion of the work.
-- A mentor means a group leader; the guardian read in D-73 has no concept in the hub yet and is not built.
+- A mentor means a group leader; the guardian read of D-73 is only on the marks read route, and only once marking is done.
 - A later mark by any mentor replaces the earlier one and keeps who marked it and when; the earlier mark stays in `mark_history`.
-- A member sees marks when reading the send, with no notification.
+- A member sees marks when reading the send once marking is done, with no notification.
 - The setting `record.one_per_holder` must stay off in the forms catalog, as a holder has many records here.
 - No permission code was invented. The mentor check replaces a code, so an agency role cannot be given marking rights yet; that is a gap.
 
