@@ -54,6 +54,7 @@ func TestSendMarks_OneCallMarksEveryCriterionAndTheMemberReadsThem(t *testing.T)
 	if len(waiting) != 0 {
 		t.Fatalf("a fully marked send is still waiting: %v", waiting)
 	}
+	w.markDone(t, w.leader)
 	rec := w.call(t, "GET", w.sendPath(), nil, w.member)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("the member reads the send: %d %s", rec.Code, rec.Body.String())
@@ -75,6 +76,7 @@ func TestSendMarks_ALaterMarkReplacesTheEarlierAndNamesWhoMarkedIt(t *testing.T)
 	if code := w.mark(t, second, true, "Fixed now"); code != http.StatusOK {
 		t.Fatalf("a second mentor revises: %d", code)
 	}
+	w.markDone(t, w.leader)
 	marks := marksOf(t, decodeObject(t, w.call(t, "GET", w.sendPath(), nil, w.member)))
 	m := marks[w.criteria[1]]
 	if len(marks) != 2 || m["right"] != true || m["comment"] != "Fixed now" || m["marked_by"] != secondID {

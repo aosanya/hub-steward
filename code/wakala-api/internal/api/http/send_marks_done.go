@@ -31,7 +31,7 @@ func (b markBook) doneScope(workID string) string {
 func (b markBook) doneNote(ctx context.Context, memberID, workID string) (markingDoneNote, bool, error) {
 	records, err := b.records.ListRecords(ctx, markingDoneSubject, b.doneScope(workID))
 	if errors.Is(err, catalog.ErrRecordsNotKept) {
-		return markingDoneNote{}, false, errMarksNotKept
+		return markingDoneNote{}, false, nil
 	}
 	if err != nil {
 		return markingDoneNote{}, false, err
