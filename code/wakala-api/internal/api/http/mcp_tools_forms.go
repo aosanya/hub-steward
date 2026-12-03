@@ -97,7 +97,8 @@ func (d *Deps) invokeFormsTool(ctx context.Context, name, action string, raw jso
 	owned := sendsNamingOwnFiles{FormManager: recorded, shelves: d.Registry, instanceID: instanceID}
 	named := sendsNamingRows{FormManager: owned, read: liveRowsOfTheAgency(d.Registry, instanceID)}
 	announced := surveysAnnounced{FormManager: named, audience: d.Registry, instanceID: instanceID, rules: d.NotifyRules, agency: d.Registry}
-	tools, err := formsroutes.BuildGatedTools(announced, mount)
+	noticed := sendsNoticed{FormManager: announced, audience: d.Registry, instanceID: instanceID}
+	tools, err := formsroutes.BuildGatedTools(noticed, mount)
 	if err != nil {
 		return nil, err
 	}

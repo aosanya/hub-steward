@@ -29,6 +29,8 @@ github.com/aosanya/mwanachama-backend-catalog v0.3.0 h1:9rDtr6QlLL6XXeLEa7i9DmXB
 github.com/aosanya/mwanachama-backend-catalog v0.3.0/go.mod h1:9VbM7DIGKS8NIVpqFlZ2joCWpqWQmBkgaJpyPmB8pwk=
 github.com/aosanya/mwanachama-backend-comm v0.1.1 h1:x/V14V8bMhX7RxrAJGKI7L3/GqDzvZK/JWxhb0scvGQ=
 github.com/aosanya/mwanachama-backend-comm v0.1.1/go.mod h1:SUlQtUXmkYnI5LTVM3euMJ1sJVIGywjv7Bsoxl/3pvo=
+github.com/aosanya/mwanachama-backend-comm v0.1.2 h1:6OJZK8C5hwENmezt07ofLK5l35Mj/l/FwECkiCm4tos=
+github.com/aosanya/mwanachama-backend-comm v0.1.2/go.mod h1:SUlQtUXmkYnI5LTVM3euMJ1sJVIGywjv7Bsoxl/3pvo=
 github.com/aosanya/mwanachama-backend-council v0.1.0 h1:K2zbzKN54vdXV7LqXWqMnIZpNZhh2A/Bbx2xne3ST+Y=
 github.com/aosanya/mwanachama-backend-council v0.1.0/go.mod h1:+c7LQPcRtTRxWm+s8V56d7FpDUvZN/U7nnI250P+uro=
 github.com/aosanya/mwanachama-backend-custody v0.1.0 h1:MVUmpqkgxmKYKDTWOh56AiivNY7FCMJXwAXh/ykgaMw=

@@ -36,7 +36,7 @@ func guardianDeskOf(reg agencies.Registry, pictures *pictureStores) guardianDesk
 			Actors:      actors,
 			Pages:       fm,
 			Pictures:    instancePictures{stores: pictures, instanceID: instanceID},
-			Filer:       fm,
+			Filer:       sendsNoticed{FormManager: fm, audience: reg, instanceID: instanceID},
 			Now:         time.Now,
 		}, nil
 	}

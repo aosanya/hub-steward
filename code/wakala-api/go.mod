@@ -10,7 +10,7 @@ require (
 	github.com/aosanya/mwanachama-backend-audit v0.1.0
 	github.com/aosanya/mwanachama-backend-auth v0.1.0
 	github.com/aosanya/mwanachama-backend-catalog v0.3.0
-	github.com/aosanya/mwanachama-backend-comm v0.1.1
+	github.com/aosanya/mwanachama-backend-comm v0.1.2
 	github.com/aosanya/mwanachama-backend-council v0.1.0
 	github.com/aosanya/mwanachama-backend-custody v0.1.0
 	github.com/aosanya/mwanachama-backend-digitaltwin v0.1.0

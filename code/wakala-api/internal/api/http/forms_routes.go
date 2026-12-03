@@ -86,7 +86,8 @@ func (d *Deps) registerInstanceFormsRoutes(mux *http.ServeMux, reg agencies.Regi
 			owned := sendsNamingOwnFiles{FormManager: recorded, shelves: reg, instanceID: r.PathValue("instanceID")}
 			named := sendsNamingRows{FormManager: owned, read: liveRowsOfTheAgency(reg, r.PathValue("instanceID"))}
 			announced := surveysAnnounced{FormManager: named, audience: reg, instanceID: r.PathValue("instanceID"), rules: d.NotifyRules, agency: reg, promises: promises}
-			handler := formsroutes.OperatorRoutesFor(announced, mount)[idx].Handler
+			noticed := sendsNoticed{FormManager: announced, audience: reg, instanceID: r.PathValue("instanceID")}
+			handler := formsroutes.OperatorRoutesFor(noticed, mount)[idx].Handler
 			if action == readMyWorkAction {
 				serveWorkWithMarks(w, r, reg, handler)
 				return
