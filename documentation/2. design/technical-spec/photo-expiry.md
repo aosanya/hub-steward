@@ -36,4 +36,4 @@ Times in the documents must be written as `YYYY-MM-DDTHH:MM:SSZ`, the only form 
 - A mark is assumed to share the work's holder and scope.
 - The record is cleared by reading it and putting it back whole; the catalog has no set-values call. A resend between the read and the put would be overwritten.
 - The step runs on every sweep, not once a day; every mark older than the limit is read again each time.
-- The hub requires catalog v0.3.0 and files v0.1.0, which exist only as local tags until the owner merges and pushes them.
+- The hub requires the published catalog v0.3.0 and files v0.1.0.

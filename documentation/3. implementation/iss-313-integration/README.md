@@ -22,16 +22,22 @@ Merged in this order. A branch that an earlier one already carried merged as a n
 | worktree-agent-a020877f1d4f16186 | 971eaf17 | HUB34 marks on work | none |
 | iss-304-warning | 2b994933 | export warning, carries expiry and guardian check | none |
 | iss-310-mark-picture | 101d8729 | marks writer with the picture route | none |
+| iss-314-done-marking | 2f05c4b6, then 00224643 | mark picture ids, done-marking, marks read route | `send_marks_routes.go`: kept the branch's `workOf` by send and member, kept `mayRead` (guardian) on the read of work to mark, and added `marksShownToReader` so a guardian sees no marks there until done-marking (D-104). `work-marks.md`: both statements merged into one |
+| iss-315-picture-read | a36970c3 | picture read by member, guardian and mentor | none |
+| iss-315-export-stamp | 91e29333 | photo warning sweep, `exported_at` stamp | none; the mounted route got the catalog as `Deps.Writer` |
+| iss-317-golden-tools | cd1fd63d | three actor tools in the MCP goldens | `mcp_roster_pin_test.go`: kept this branch's counts, which already include them and the five catalog record tools; the goldens needed no regeneration after all joins |
+| iss-312-parent-send-work | 054a56c8 | guardian lists children and pages and sends work | none; wired here, see below |
 
-Pending: none. Every branch in the issue existed when this was joined.
+Pending: none.
 
 ## Wired on top of the merges (TD-7920)
 
 - Export route `GET /instances/{instanceID}/holders/{holder_id}/export` mounted; picture routes were already in the router from `iss-310-picture-route`; the withdrawal route is in the router and `cmd/server` now sets `Deps.WithdrawalServices` with real adapters.
 - Importer settings: `export_minutes_between` and the four `file_expiry.*` keys, the last four as text.
 - Marks read route calls `guardianship.IsGuardian` beside the mentor check.
-- Forms answer-on-behalf: not guardian-gated and no guardian path exists, see `guardian-check.md`.
+- Forms answer-on-behalf: `answeringAs` is a group, not a person, see `guardian-check.md`.
+- Guardian send routes of ISS-312: registered whenever there is a registry, with the instance photo store naming the pictures (`internal/api/http/guardian_pictures.go`); `Deps.GuardianPictures` is gone.
 
 ## Build
 
-`go.work` at the worktree root is not committed, excluded through `.git/info/exclude`. It uses `./code/wakala-api` and replaces catalog with `.catalog-iss305` (v0.3.0), files with `.files-iss305`, actor with `.actor-iss306` and forms with `.forms-iss307`, the sibling worktrees under `mwanachama/`. `go build ./...` and `go vet ./...` pass in `code/wakala-api`.
+`code/wakala-api/go.mod` requires the published tags: catalog v0.3.0, files v0.1.0 (7b953ef), actor v0.2.0, forms v0.2.0, shared v0.3.1. No `go.work` and no replace: `GOWORK=off go build ./...` and `go vet ./...` pass, and the five checksums match a direct download from GitHub.

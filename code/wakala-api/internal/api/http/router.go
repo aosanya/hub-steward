@@ -81,7 +81,7 @@ func NewRouter(d *Deps) http.Handler {
 	registerMeRoutes(mux, d, auth)
 	registerStudioSelfRoute(mux, d, auth)
 	registerMemberNameRoutes(mux, d.Registry, auth)
-	registerPictureRoutes(mux, d.Registry, auth)
+	registerPictureRoutes(mux, d.pictureShelf(), auth)
 	registerHolderExportRoute(mux, d, auth)
 	registerLanguageRoutes(mux, d.Registry, d.Languages, auth)
 	registerFormsApprovalRoutes(mux, d.Registry, d.FormsSettings, auth)

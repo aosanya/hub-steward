@@ -18,7 +18,6 @@ import (
 	"wakalaserver/internal/apikeys"
 	"wakalaserver/internal/authz"
 	"wakalaserver/internal/formsettings"
-	"wakalaserver/internal/guardianship"
 	"wakalaserver/internal/languages"
 	"wakalaserver/internal/memberpin"
 	"wakalaserver/internal/notifyrules"
@@ -34,8 +33,6 @@ type Deps struct {
 	Registry agencies.Registry
 	AI       AIResolver
 	Reviews  ReviewRunner
-
-	GuardianPictures guardianship.Pictures
 
 	rolePermissionsOverride rolePermissions
 
@@ -156,6 +153,7 @@ type Deps struct {
 	Translator Translator
 
 	verified *verifiedTokens
+	pictures *pictureStores
 
 	cacheMu     sync.Mutex
 	epochs      *authz.Epochs

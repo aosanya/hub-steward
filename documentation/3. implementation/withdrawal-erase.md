@@ -16,10 +16,10 @@ A second call after success finds the revoked delegation carrying the note and a
 
 The package takes four small interfaces: `Directory` (the actor manager), `Records`, `Photos`, `Pins`. `ServicesFor` resolves them per instance.
 
-- Directory: `ListDelegationsOfKind`, `EraseActor`, `RevokeDelegation` of actor v0.2.0 (local tag, worktree `.actor-iss306`).
-- Records: catalog `EraseRecordsOfHolder`, v0.2.0 on branch `iss-303-holder-records`. Needs an adapter returning the file ids.
-- Photos: files backend `DeleteFile`, v0.1.0 (worktree `.files-iss305`). The adapter answers nil for a file that is already gone.
-- Pins: `memberpin.Store.DeleteForMember`, commit 57ae11ea on `worktree-agent-a87c19738bc722721`.
+- Directory: `ListDelegationsOfKind`, `EraseActor`, `RevokeDelegation` of actor v0.2.0.
+- Records: catalog `EraseRecordsOfHolder`, v0.3.0.
+- Photos: files backend `DeleteFile`, v0.1.0. The adapter answers nil for a file that is already gone.
+- Pins: `memberpin.Store.DeleteForMember`.
 
 On branch `iss-313-integration` the three adapters are real (`withdrawal/adapters.go`, composed by `apihttp.NewWithdrawalServices`, which `cmd/server` puts in `Deps.WithdrawalServices`): `CatalogRecords` erases by holder on the forms-records mount and answers the file ids at the photo paths of `agencies.HolderWiringOf` (no paths when the file settings are not set), `StoredPhotos` deletes a file and counts one already gone as done, and the PIN store is `memberpin.Store`. A failure to build the services for an instance answers 404 like an unknown member. The unit tests of the package still use the real actor manager on sqlite and fakes for the other three; the mux test in `internal/api/http/holder_routes_mux_test.go` runs the real adapters.
 

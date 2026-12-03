@@ -47,8 +47,7 @@ type pictureStores struct {
 	linkKey    []byte
 }
 
-func registerPictureRoutes(mux *http.ServeMux, reg agencies.Registry, auth callers) {
-	stores := &pictureStores{reg: reg, byInstance: map[string]*photostore.Store{}, linkKey: newPictureLinkKey()}
+func registerPictureRoutes(mux *http.ServeMux, stores *pictureStores, auth callers) {
 	mux.HandleFunc("POST /instances/{instanceID}/pictures", auth.require(stores.upload))
 	mux.HandleFunc("POST /instances/{instanceID}/pictures/name", auth.require(stores.name))
 	mux.HandleFunc("GET /instances/{instanceID}/pictures/{fileID}", auth.require(stores.read))

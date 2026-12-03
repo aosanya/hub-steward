@@ -19,4 +19,4 @@ Mounted (ISS-313, TD-7920) by `internal/api/http/holder_export_routes.go` as `GE
 
 Not done: the interval check is in memory, so it resets on restart and is per process, and a change of the wiring settings starts the interval again. It is the place to swap for a read of the audit log.
 
-go.mod needs catalog v0.2.0 and files v0.1.0, both local tags; the hub builds only with a go.work pointing at the sibling worktrees.
+go.mod requires the published catalog v0.3.0 and files v0.1.0. The mounted route passes the forms-records catalog as `Deps.Writer` for the `exported_at` stamp.

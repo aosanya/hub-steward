@@ -21,7 +21,7 @@ const (
 
 type guardianDeskFor func(ctx context.Context, instanceID string) (guardianship.Desk, error)
 
-func guardianDeskOf(reg agencies.Registry, pictures guardianship.Pictures) guardianDeskFor {
+func guardianDeskOf(reg agencies.Registry, pictures *pictureStores) guardianDeskFor {
 	return func(ctx context.Context, instanceID string) (guardianship.Desk, error) {
 		fm, _, err := formsManagerFor(ctx, reg, instanceID)
 		if err != nil {
@@ -35,7 +35,7 @@ func guardianDeskOf(reg agencies.Registry, pictures guardianship.Pictures) guard
 			Delegations: actors,
 			Actors:      actors,
 			Pages:       fm,
-			Pictures:    pictures,
+			Pictures:    instancePictures{stores: pictures, instanceID: instanceID},
 			Filer:       fm,
 			Now:         time.Now,
 		}, nil
@@ -43,10 +43,10 @@ func guardianDeskOf(reg agencies.Registry, pictures guardianship.Pictures) guard
 }
 
 func (d *Deps) registerGuardianSendRoutes(mux *http.ServeMux, reg agencies.Registry, auth callers) {
-	if reg == nil || d.GuardianPictures == nil {
+	if reg == nil {
 		return
 	}
-	handlers := guardianSendHandlers(guardianDeskOf(reg, d.GuardianPictures))
+	handlers := guardianSendHandlers(guardianDeskOf(reg, d.pictureShelf()))
 	for pattern, handler := range handlers {
 		mux.HandleFunc(pattern, auth.require(handler))
 	}
