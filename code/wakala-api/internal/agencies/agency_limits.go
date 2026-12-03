@@ -1,11 +1,15 @@
 package agencies
 
+import "wakalaserver/internal/standing"
+
 type SettingKind int
 
 const (
 	WholeNumber SettingKind = iota
 	Text
 	DocPath
+	Percent
+	ConceptTotals
 )
 
 const (
@@ -37,6 +41,8 @@ var AgencyLimits = []AgencyLimit{
 	{Key: FileExpiryMarkedPathSetting, Kind: DocPath},
 	{Key: FileExpiryExportRouteSetting, Kind: Text},
 	{Key: FileExpiryWorkNamePathSetting, Kind: DocPath},
+	{Key: standing.DefaultPercentSetting, Kind: Percent},
+	{Key: standing.DefaultTotalsSetting, Kind: ConceptTotals},
 }
 
 func AgencyLimitKeys() []string {

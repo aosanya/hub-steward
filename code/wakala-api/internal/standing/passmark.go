@@ -20,7 +20,7 @@ func (p Passmark) check() error {
 		return fmt.Errorf("%w: %q is not a concept id", ErrInvalid, p.ConceptID)
 	case p.Total < 1 || p.Total > LargestCount:
 		return fmt.Errorf("%w: total must be a number of questions of 1 or more", ErrInvalid)
-	case p.Percent < 1 || p.Percent > 100:
+	case p.Percent < 1 || p.Percent > LargestPercent:
 		return fmt.Errorf("%w: passmark_percent must be from 1 to 100", ErrInvalid)
 	}
 	return nil

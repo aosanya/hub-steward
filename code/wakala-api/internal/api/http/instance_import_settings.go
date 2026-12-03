@@ -12,6 +12,7 @@ import (
 	"github.com/aosanya/mwanachama-backend-shared/spec"
 
 	"wakalaserver/internal/agencies"
+	"wakalaserver/internal/standing"
 )
 
 func limitOf(key string) (agencies.AgencyLimit, bool) {
@@ -43,6 +44,21 @@ func docPathOf(raw json.RawMessage) (string, bool) {
 	return text, ok && spec.DocPathPattern.MatchString(text)
 }
 
+func percentOf(raw json.RawMessage) (string, bool) {
+	text, ok := wholeNumberOf(raw)
+	n, _ := strconv.Atoi(text)
+	return text, ok && n <= standing.LargestPercent
+}
+
+func conceptTotalsOf(raw json.RawMessage) (string, bool) {
+	totals, err := standing.ParseConceptTotals(raw)
+	if err != nil {
+		return "", false
+	}
+	text, err := json.Marshal(totals)
+	return string(text), err == nil
+}
+
 func (in importRequest) valueOf(limit agencies.AgencyLimit) (string, bool) {
 	raw := in.Settings[limit.Key]
 	switch limit.Kind {
@@ -50,6 +66,10 @@ func (in importRequest) valueOf(limit agencies.AgencyLimit) (string, bool) {
 		return textOf(raw)
 	case agencies.DocPath:
 		return docPathOf(raw)
+	case agencies.Percent:
+		return percentOf(raw)
+	case agencies.ConceptTotals:
+		return conceptTotalsOf(raw)
 	}
 	return wholeNumberOf(raw)
 }
@@ -78,6 +98,10 @@ func expectedValue(kind agencies.SettingKind) string {
 		return "a non-empty text"
 	case agencies.DocPath:
 		return "a document path written as text"
+	case agencies.Percent:
+		return "a whole number from 1 to 100"
+	case agencies.ConceptTotals:
+		return "an object of concept id and whole number of at least 1"
 	}
 	return "a whole number of at least 1"
 }

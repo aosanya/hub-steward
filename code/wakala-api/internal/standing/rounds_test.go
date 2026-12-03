@@ -11,6 +11,15 @@ import (
 type heldRecords struct {
 	rows     []catalog.Record
 	refusing string
+	settings map[string]string
+}
+
+func (h *heldRecords) GetSetting(_ context.Context, key string) (catalog.Setting, error) {
+	value, ok := h.settings[key]
+	if !ok {
+		return catalog.Setting{}, catalog.ErrSettingNotFound
+	}
+	return catalog.Setting{Key: key, Value: value}, nil
 }
 
 var errHeld = errors.New("refused by the test store")
