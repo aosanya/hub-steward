@@ -14,6 +14,7 @@ import (
 	mwanachamacustody "github.com/aosanya/mwanachama-backend-custody"
 	mwanachamadigitaltwin "github.com/aosanya/mwanachama-backend-digitaltwin"
 	mwanachamaengage "github.com/aosanya/mwanachama-backend-engage"
+	mwanachamafiles "github.com/aosanya/mwanachama-backend-files"
 	mwanachamaforms "github.com/aosanya/mwanachama-backend-forms"
 	mwanachamagit "github.com/aosanya/mwanachama-backend-git"
 	mwanachamamarket "github.com/aosanya/mwanachama-backend-market"
@@ -83,6 +84,7 @@ func (r *registry) openCaches() {
 	r.markets = authz.NewCache[mwanachamamarket.MarketManager]("markets", nil, authz.WithTTL[mwanachamamarket.MarketManager](0), authz.WithMaxEntries[mwanachamamarket.MarketManager](n))
 	r.approvals = authz.NewCache[*approvals.Store]("approvals", nil, authz.WithTTL[*approvals.Store](0), authz.WithMaxEntries[*approvals.Store](n))
 	r.assets = authz.NewCache[mwanachamaassetmanager.AssetManager]("assets", nil, authz.WithTTL[mwanachamaassetmanager.AssetManager](0), authz.WithMaxEntries[mwanachamaassetmanager.AssetManager](n))
+	r.fileManagers = authz.NewCache[mwanachamafiles.FileManager]("fileManagers", nil, authz.WithTTL[mwanachamafiles.FileManager](0), authz.WithMaxEntries[mwanachamafiles.FileManager](n))
 	r.directories = authz.NewCache[mwanachamaactor.UserManager]("directories", nil, authz.WithTTL[mwanachamaactor.UserManager](0), authz.WithMaxEntries[mwanachamaactor.UserManager](n))
 	r.forms = authz.NewCache[mwanachamaforms.FormManager]("forms", nil, authz.WithTTL[mwanachamaforms.FormManager](0), authz.WithMaxEntries[mwanachamaforms.FormManager](n))
 	r.rooms = authz.NewCache[*mwanachamacomm.CommManager]("rooms", nil, authz.WithTTL[*mwanachamacomm.CommManager](0), authz.WithMaxEntries[*mwanachamacomm.CommManager](n))
