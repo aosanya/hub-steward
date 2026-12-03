@@ -37,7 +37,7 @@ func withdrawalServicesOf(ctx context.Context, reg agencies.Registry, pins *memb
 	}
 	return withdrawal.Services{
 		Directory: directory,
-		Records:   withdrawal.CatalogRecords{Catalog: catalog, PhotoPaths: wiring.PhotoPaths},
+		Records:   withdrawal.CatalogRecords{Catalog: catalog, Subjects: wiring.Subjects, PhotoPaths: wiring.PhotoPaths},
 		Photos:    withdrawal.StoredPhotos{Files: files},
 		Pins:      pins,
 	}, nil

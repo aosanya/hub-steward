@@ -39,7 +39,7 @@ func withinUntil(records []catmodels.Record, until string) []catmodels.Record {
 	return out
 }
 
-func fileIDsAt(doc map[string]any, paths []string) []string {
+func FileIDsAt(doc map[string]any, paths []string) []string {
 	var ids []string
 	seen := map[string]bool{}
 	for _, path := range paths {
@@ -89,7 +89,7 @@ func (d Deps) plan(ctx context.Context, holderID, until string) (plan, error) {
 		var doc map[string]any
 		_ = json.Unmarshal([]byte(r.Doc), &doc)
 		removed, _ := doc["files_removed_at"].(string)
-		for _, id := range fileIDsAt(doc, d.Config.PhotoPaths) {
+		for _, id := range FileIDsAt(doc, d.Config.PhotoPaths) {
 			d.place(ctx, &p, r, photoRef{FileID: id, Kind: r.SubjectID, Scope: r.ScopeID}, removed != "")
 		}
 	}

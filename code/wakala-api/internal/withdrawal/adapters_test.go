@@ -23,6 +23,18 @@ func (f *fakeCatalog) EraseRecordsOfHolder(_ context.Context, holderID string, f
 	return catmodels.ErasedRecords{Count: 2, FileIDs: []string{"f1", "f2"}}, f.err
 }
 
+func (f *fakeCatalog) ListRecordsOfHolder(_ context.Context, subjectID, holderID, _ string) ([]catmodels.Record, error) {
+	return []catmodels.Record{{Doc: `{"photos":["` + holderID + `-` + subjectID + `"],"other":["no"]}`}}, f.err
+}
+
+func TestTheCatalogAdapterFindsThePhotosOfTheHolderInEverySubject(t *testing.T) {
+	records := withdrawal.CatalogRecords{Catalog: &fakeCatalog{}, Subjects: []string{"a", "b"}, PhotoPaths: []string{"photos"}}
+	ids, err := records.PhotoIDsOfHolder(context.Background(), "m1")
+	if err != nil || !reflect.DeepEqual(ids, []string{"m1-a", "m1-b"}) {
+		t.Fatalf("ids = %v, err = %v", ids, err)
+	}
+}
+
 type fakeFiles struct{ err error }
 
 func (f fakeFiles) DeleteFile(context.Context, string) (mwanachamafiles.File, error) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	actor "github.com/aosanya/mwanachama-backend-actor"
@@ -30,6 +31,7 @@ type Directory interface {
 }
 
 type Records interface {
+	PhotoIDsOfHolder(ctx context.Context, holderID string) ([]string, error)
 	EraseRecordsOfHolder(ctx context.Context, holderID string) (photoIDs []string, err error)
 }
 
@@ -106,20 +108,39 @@ func (e Eraser) now() time.Time {
 }
 
 func eraseEverything(ctx context.Context, s Services, memberID string) error {
-	photoIDs, err := s.Records.EraseRecordsOfHolder(ctx, memberID)
-	if err != nil {
-		return StepError{Step: "erase records", Err: err}
-	}
-	for _, id := range photoIDs {
-		if err := s.Photos.DeleteFile(ctx, id); err != nil {
-			return StepError{Step: "delete photo", Err: err}
-		}
+	if err := erasePhotosThenRecords(ctx, s, memberID); err != nil {
+		return err
 	}
 	if err := s.Pins.DeleteForMember(ctx, memberID); err != nil {
 		return StepError{Step: "delete PIN", Err: err}
 	}
 	if _, err := s.Directory.EraseActor(ctx, memberID, Note); err != nil && !errors.Is(err, actor.ErrActorNotFound) {
 		return StepError{Step: "erase actor", Err: err}
+	}
+	return nil
+}
+
+func erasePhotosThenRecords(ctx context.Context, s Services, memberID string) error {
+	held, err := s.Records.PhotoIDsOfHolder(ctx, memberID)
+	if err != nil {
+		return StepError{Step: "find photos", Err: err}
+	}
+	if err := deletePhotos(ctx, s.Photos, held); err != nil {
+		return err
+	}
+	erased, err := s.Records.EraseRecordsOfHolder(ctx, memberID)
+	if err != nil {
+		return StepError{Step: "erase records", Err: err}
+	}
+	unseen := slices.DeleteFunc(erased, func(id string) bool { return slices.Contains(held, id) })
+	return deletePhotos(ctx, s.Photos, unseen)
+}
+
+func deletePhotos(ctx context.Context, photos Photos, ids []string) error {
+	for _, id := range ids {
+		if err := photos.DeleteFile(ctx, id); err != nil {
+			return StepError{Step: "delete photo", Err: err}
+		}
 	}
 	return nil
 }

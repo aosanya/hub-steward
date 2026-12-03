@@ -3,6 +3,7 @@ package withdrawal_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	actor "github.com/aosanya/mwanachama-backend-actor"
@@ -25,22 +26,36 @@ type fakeRecords struct {
 	holders  []string
 }
 
+func (f *fakeRecords) PhotoIDsOfHolder(context.Context, string) ([]string, error) {
+	f.trail.add("find")
+	return slices.Clone(f.photoIDs), nil
+}
+
 func (f *fakeRecords) EraseRecordsOfHolder(_ context.Context, holderID string) ([]string, error) {
 	f.trail.add("records")
 	f.holders = append(f.holders, holderID)
-	return f.photoIDs, f.err
+	if f.err != nil {
+		return nil, f.err
+	}
+	ids := f.photoIDs
+	f.photoIDs = nil
+	return ids, nil
 }
 
 type fakePhotos struct {
 	trail   *trail
 	deleted []string
 	err     error
+	failOn  string
 }
 
 func (f *fakePhotos) DeleteFile(_ context.Context, id string) error {
 	f.trail.add("photo")
 	if f.err != nil {
 		return f.err
+	}
+	if id == f.failOn {
+		return errors.New("down")
 	}
 	f.deleted = append(f.deleted, id)
 	return nil
