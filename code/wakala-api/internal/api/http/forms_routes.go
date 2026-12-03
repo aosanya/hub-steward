@@ -60,6 +60,7 @@ func (d *Deps) registerInstanceFormsRoutes(mux *http.ServeMux, reg agencies.Regi
 	}
 	registerInstancePublicLinkRoutes(mux, reg, newAnonymousDoor(anonymousFormWritesPerMinute, anonymousFormBodyBytes))
 	d.registerSendMarkRoutes(mux, reg, auth)
+	d.registerStandingRoutes(mux, reg, auth)
 	for i, rt := range formsGatedShape() {
 		idx, action := i, rt.Action
 		mux.HandleFunc(rt.Pattern(formsInstancePrefix), auth.require(func(w http.ResponseWriter, r *http.Request) {

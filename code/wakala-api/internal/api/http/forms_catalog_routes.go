@@ -52,7 +52,7 @@ func (d *Deps) formsCatalogForRequest(r *http.Request, reg agencies.Registry, ac
 }
 
 func (d *Deps) formsCatalogForAction(ctx context.Context, reg agencies.Registry, instanceID, action, formID, scopeID string) (catalog.CatalogManager, error) {
-	if groupLeaderRecordReads[action] && isMarkSubject(formID) {
+	if groupLeaderRecordReads[action] && isGuardedSubject(formID) {
 		return nil, agencies.ErrInstanceNotFound
 	}
 	cm, err := d.formsCatalogFor(ctx, reg, instanceID, action)

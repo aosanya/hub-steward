@@ -11,6 +11,8 @@ import (
 
 	catalog "github.com/aosanya/mwanachama-backend-catalog"
 	formsmodels "github.com/aosanya/mwanachama-backend-forms/models"
+
+	"wakalaserver/internal/standing"
 )
 
 const (
@@ -84,8 +86,8 @@ type markBook struct {
 	criteria []formsmodels.Question
 }
 
-func isMarkSubject(subject string) bool {
-	return subject == markLatestSubject || subject == markHistorySubject || subject == markingDoneSubject
+func isGuardedSubject(subject string) bool {
+	return subject == markLatestSubject || subject == markHistorySubject || subject == markingDoneSubject || standing.IsSubject(subject)
 }
 
 func (b markBook) scopeOf(workID, questionID string) string {
