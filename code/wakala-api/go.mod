@@ -3,7 +3,7 @@ module wakalaserver
 go 1.25.0
 
 require (
-	github.com/aosanya/mwanachama-backend-actor v0.1.0
+	github.com/aosanya/mwanachama-backend-actor v0.2.0
 	github.com/aosanya/mwanachama-backend-agency v0.4.6
 	github.com/aosanya/mwanachama-backend-ai v0.1.0
 	github.com/aosanya/mwanachama-backend-assetmanager v0.1.0
