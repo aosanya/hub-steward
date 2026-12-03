@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"io"
@@ -26,25 +27,25 @@ func newPictureLinkKey() []byte {
 	return key
 }
 
+func (p *pictureStores) readerFor(ctx context.Context, instanceID string) (*mwanachamafiles.Reader, error) {
+	if _, err := admittedRole(ctx, p.reg, instanceID); err != nil {
+		return nil, err
+	}
+	files, err := p.reg.FileManager(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	directory, err := p.reg.ActorManager(ctx, instanceID)
+	if err != nil {
+		return nil, err
+	}
+	return mwanachamafiles.NewReader(files, picturereader.Check(directory, time.Now), p.linkKey, pictureLinkLifetime)
+}
+
 func (p *pictureStores) read(w http.ResponseWriter, r *http.Request) {
-	instanceID := r.PathValue("instanceID")
-	if _, err := admittedRole(r.Context(), p.reg, instanceID); err != nil {
-		writeInstanceErr(w, err)
-		return
-	}
-	files, err := p.reg.FileManager(r.Context(), instanceID)
+	reader, err := p.readerFor(r.Context(), r.PathValue("instanceID"))
 	if err != nil {
 		writeInstanceErr(w, err)
-		return
-	}
-	directory, err := p.reg.ActorManager(r.Context(), instanceID)
-	if err != nil {
-		writeInstanceErr(w, err)
-		return
-	}
-	reader, err := mwanachamafiles.NewReader(files, picturereader.Check(directory, time.Now), p.linkKey, pictureLinkLifetime)
-	if err != nil {
-		writeInternalErr(w, err)
 		return
 	}
 	link, err := reader.Link(r.Context(), accounts.IDFromContext(r.Context()), r.PathValue("fileID"), 0)
