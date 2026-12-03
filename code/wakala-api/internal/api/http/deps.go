@@ -22,6 +22,7 @@ import (
 	"wakalaserver/internal/notifyrules"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
+	"wakalaserver/internal/withdrawal"
 )
 
 // Deps is the dependency bundle NewRouter builds its mux from.
@@ -65,6 +66,8 @@ type Deps struct {
 	APIKeys apikeys.Manager
 
 	NotifyRules *notifyrules.Store
+
+	WithdrawalServices withdrawal.ServicesFor
 
 	Languages     *languages.Store
 	FormsSettings *formsettings.Store
