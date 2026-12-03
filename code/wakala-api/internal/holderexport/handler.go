@@ -97,9 +97,11 @@ func (h *handler) export(w http.ResponseWriter, r *http.Request, holderID, insta
 	h.markExported(holderID, now)
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", "export-"+holderID+"-"+now.UTC().Format(dateLayout)+".zip"))
-	if err := h.write(r.Context(), w, p, holderID, instanceID, caller, until, now); err != nil {
+	delivered, err := h.write(r.Context(), w, p, holderID, instanceID, caller, until, now)
+	if err != nil {
 		return
 	}
+	h.stampExported(r.Context(), delivered, now)
 	subject := fmt.Sprintf("records=%d photos=%d bytes=%d", len(p.records), len(p.kept), p.bytes)
 	_, _ = h.Audit.Record(r.Context(), instanceID, caller, AuditAction, subject)
 }

@@ -83,13 +83,14 @@ func copyPhoto(ctx context.Context, z *zip.Writer, r resolved) error {
 	return err
 }
 
-func (d Deps) write(ctx context.Context, out io.Writer, p plan, holderID, instanceID, caller, until string, started time.Time) error {
+func (d Deps) write(ctx context.Context, out io.Writer, p plan, holderID, instanceID, caller, until string, started time.Time) ([]resolved, error) {
 	z := zip.NewWriter(out)
 	byKind, counts := recordsByKind(p.records)
 	if err := writeJSON(z, "records.json", byKind); err != nil {
-		return err
+		return nil, err
 	}
 	m := manifest{Format: manifestFormat, HolderID: holderID, InstanceID: instanceID, StartedAt: started.UTC().Format(time.RFC3339), ExportedBy: caller, Counts: counts, Photos: []photoRef{}, Left: p.leftOut, Until: until}
+	var delivered []resolved
 	for _, r := range p.kept {
 		if err := copyPhoto(ctx, z, r); err != nil {
 			r.ref.Reason = ReasonUnavailable
@@ -97,12 +98,13 @@ func (d Deps) write(ctx context.Context, out io.Writer, p plan, holderID, instan
 			continue
 		}
 		m.Photos = append(m.Photos, r.ref)
+		delivered = append(delivered, r)
 	}
 	if m.Left == nil {
 		m.Left = []photoRef{}
 	}
 	if err := writeJSON(z, "manifest.json", m); err != nil {
-		return err
+		return nil, err
 	}
-	return z.Close()
+	return delivered, z.Close()
 }

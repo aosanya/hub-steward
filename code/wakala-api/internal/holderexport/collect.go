@@ -90,14 +90,14 @@ func (d Deps) plan(ctx context.Context, holderID, until string) (plan, error) {
 		_ = json.Unmarshal([]byte(r.Doc), &doc)
 		removed, _ := doc["files_removed_at"].(string)
 		for _, id := range fileIDsAt(doc, d.Config.PhotoPaths) {
-			d.place(ctx, &p, photoRef{FileID: id, Kind: r.SubjectID, Scope: r.ScopeID}, removed != "")
+			d.place(ctx, &p, r, photoRef{FileID: id, Kind: r.SubjectID, Scope: r.ScopeID}, removed != "")
 		}
 	}
 	p.oversize = p.bytes > d.Config.LargestPhotosBytes
 	return p, nil
 }
 
-func (d Deps) place(ctx context.Context, p *plan, ref photoRef, removed bool) {
+func (d Deps) place(ctx context.Context, p *plan, record catmodels.Record, ref photoRef, removed bool) {
 	if removed {
 		ref.Reason = ReasonRemoved
 		p.leftOut = append(p.leftOut, ref)
@@ -110,5 +110,5 @@ func (d Deps) place(ctx context.Context, p *plan, ref photoRef, removed bool) {
 		return
 	}
 	p.bytes += photo.Size
-	p.kept = append(p.kept, resolved{ref: ref, photo: photo})
+	p.kept = append(p.kept, resolved{record: record, ref: ref, photo: photo})
 }
