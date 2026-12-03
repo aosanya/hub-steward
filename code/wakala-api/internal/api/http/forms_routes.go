@@ -59,6 +59,7 @@ func (d *Deps) registerInstanceFormsRoutes(mux *http.ServeMux, reg agencies.Regi
 		return
 	}
 	registerInstancePublicLinkRoutes(mux, reg, newAnonymousDoor(anonymousFormWritesPerMinute, anonymousFormBodyBytes))
+	d.registerSendMarkRoutes(mux, reg, auth)
 	for i, rt := range formsGatedShape() {
 		idx, action := i, rt.Action
 		mux.HandleFunc(rt.Pattern(formsInstancePrefix), auth.require(func(w http.ResponseWriter, r *http.Request) {
@@ -81,7 +82,12 @@ func (d *Deps) registerInstanceFormsRoutes(mux *http.ServeMux, reg agencies.Regi
 			recorded := sendsRecorded{FormManager: landed, catalogs: reg, instanceID: r.PathValue("instanceID")}
 			named := sendsNamingRows{FormManager: recorded, read: liveRowsOfTheAgency(reg, r.PathValue("instanceID"))}
 			announced := surveysAnnounced{FormManager: named, audience: reg, instanceID: r.PathValue("instanceID"), rules: d.NotifyRules, agency: reg, promises: promises}
-			formsroutes.OperatorRoutesFor(announced, mount)[idx].Handler(w, r)
+			handler := formsroutes.OperatorRoutesFor(announced, mount)[idx].Handler
+			if action == readMyWorkAction {
+				serveWorkWithMarks(w, r, reg, handler)
+				return
+			}
+			handler(w, r)
 		}))
 	}
 }
