@@ -95,7 +95,7 @@ live Postgres.
 | Design pages: tally and photo expiry, export, responsible adult | Written | branches iss-304-305-design and guardian-relation-design |
 | Delegation kind and accepted state, erase of a person (actor) | Built, local tag v0.2.0 | ISS-306, actor backend |
 | Catalog add-in-place and find by tests on the data | Built, local tag v0.3.0, Postgres not run | ISS-305, TD-7897 and TD-7898 |
-| Hub writer: holder and scope from a landed record | Built (commit e9ce0a4f); a fix so the holder is the signed-in member, never an answered value, is being built | ISS-303 TD-7880, ISS-308 |
+| Hub writer: holder and scope from a landed record | Built (commit e9ce0a4f), then fixed so the holder is the signed-in member and never an answered value (commit 91c2b4e3) | ISS-303 TD-7880, ISS-308 |
 | Landed record carries form id and question versions | Built, local tag v0.2.0 on the forms backend | ISS-307 |
 | Mount the files backend and shrink photos | Being built | ISS-305, TD-7896 |
 | Tally on each attempt, photo expiry step, export route, warning, consent erase, guardian check | Not started | ISS-305, ISS-304, ISS-306, ISS-307 |
