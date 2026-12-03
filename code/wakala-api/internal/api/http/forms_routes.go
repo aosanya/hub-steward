@@ -22,6 +22,7 @@ func (d *Deps) registerFormsRoutes(mux *http.ServeMux, auth callers) {
 	d.registerInstanceFormsRoutes(mux, d.Registry, auth)
 	d.registerReportPromisesRoute(mux, d.Registry, auth)
 	d.registerPromiseOutcomeRoute(mux, d.Registry, auth)
+	d.registerGuardianSendRoutes(mux, d.Registry, auth)
 
 	fm := d.Forms
 	if fm == nil {
