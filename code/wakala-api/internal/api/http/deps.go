@@ -22,6 +22,7 @@ import (
 	"wakalaserver/internal/notifyrules"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
+	"wakalaserver/internal/tutorseats"
 )
 
 // Deps is the dependency bundle NewRouter builds its mux from.
@@ -68,6 +69,7 @@ type Deps struct {
 
 	Languages     *languages.Store
 	FormsSettings *formsettings.Store
+	TutorSeats    *tutorseats.Store
 
 	// Insights is mwanachama-backend-insights' single fixed-instance
 	// manager, mounted here because api-gateway's own /mcp is
