@@ -43,11 +43,11 @@ func TestARegistryFormLandsItsAnswersInTheCatalogInPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	compose := func(record string) (formsmodels.Form, formsmodels.Question) {
+	compose := func(record string) (formsmodels.Form, formsmodels.Question, formsmodels.Question) {
 		form, err := fm.Create(ctx, formsmodels.Form{
 			Title: "Synthetic registration", ClosesAt: "2099-01-01T00:00:00Z", OriginatorChapterID: "g-1",
 			CreatedBy: "author-1", Audience: formsmodels.AudienceMember, CollectionMode: formsmodels.CollectionSelf,
-			LandsIn: formsmodels.LandsIn{Record: record, KeyedBy: []string{"member"}, FieldMap: map[string]string{"Ward": "ward"}},
+			LandsIn: formsmodels.LandsIn{Record: record, KeyedBy: []string{"holder"}, FieldMap: map[string]string{"Ward": "ward", "Holder": "holder"}},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -56,15 +56,19 @@ func TestARegistryFormLandsItsAnswersInTheCatalogInPostgres(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return form, ward
+		holder, _, err := fm.AddQuestion(ctx, formsmodels.QuestionDraft{Question: formsmodels.Question{FormID: form.ID, Prompt: "Holder", AnswerType: formsmodels.AnswerFreeText}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return form, ward, holder
 	}
 
-	form, ward := compose("catalog.person")
+	form, ward, holder := compose("catalog.person")
 	if _, _, err := fm.Publish(ctx, form.ID, "", "author-1", ""); err != nil {
 		t.Fatalf("Publish = %v", err)
 	}
 	for _, answer := range []string{"North", "South"} {
-		if _, err := fm.SubmitAnswers(ctx, form.ID, "mem-1", []formsmodels.Answer{{QuestionID: ward.ID, ValueText: answer}}); err != nil {
+		if _, err := fm.SubmitAnswers(ctx, form.ID, "mem-1", []formsmodels.Answer{{QuestionID: ward.ID, ValueText: answer}, {QuestionID: holder.ID, ValueText: "mem-1"}}); err != nil {
 			t.Fatalf("SubmitAnswers = %v", err)
 		}
 	}
@@ -84,7 +88,7 @@ func TestARegistryFormLandsItsAnswersInTheCatalogInPostgres(t *testing.T) {
 		t.Fatalf("doc = %q (%v), want ward South", records[0].Doc, err)
 	}
 
-	other, _ := compose("taskmanager.task")
+	other, _, _ := compose("taskmanager.task")
 	if _, _, err := fm.Publish(ctx, other.ID, "", "author-1", ""); !errors.Is(err, mwanachamaforms.ErrNoRecordWriter) {
 		t.Fatalf("Publish for a module with no writer = %v, want ErrNoRecordWriter", err)
 	}

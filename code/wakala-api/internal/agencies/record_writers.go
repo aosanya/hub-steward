@@ -19,7 +19,7 @@ func (w catalogRecordWriter) Write(ctx context.Context, landed mwanachamaforms.L
 	if err != nil {
 		return err
 	}
-	holder, err := json.Marshal(landed.Key)
+	holder, scope, err := holderAndScope(landed.Key)
 	if err != nil {
 		return err
 	}
@@ -31,7 +31,7 @@ func (w catalogRecordWriter) Write(ctx context.Context, landed mwanachamaforms.L
 	if err != nil {
 		return err
 	}
-	_, err = cm.PutRecord(ctx, mwanachamacatalog.Record{SubjectID: name, HolderID: string(holder), Doc: string(doc)})
+	_, err = cm.PutRecord(ctx, mwanachamacatalog.Record{SubjectID: name, HolderID: holder, ScopeID: scope, Doc: string(doc)})
 	return err
 }
 
