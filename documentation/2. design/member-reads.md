@@ -52,6 +52,8 @@ The caller is taken from the session. The route takes no member id. It is gated 
 | `marking_done_at`, `criteria_right` | present only when `state` is `marked`; nothing about marks leaves the hub before that |
 | order | newest `set_at` first, then `form_id` |
 
+Built in wakala-api, `internal/api/http/my_work.go` and `my_work_shelf.go`, with the published siblings catalog v0.3.0, files v0.1.0, actor v0.2.0 and forms v0.2.0.
+
 ## The three reads of the app
 
 | Read | Calls |

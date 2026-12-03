@@ -9,14 +9,14 @@ require (
 	github.com/aosanya/mwanachama-backend-assetmanager v0.1.0
 	github.com/aosanya/mwanachama-backend-audit v0.1.0
 	github.com/aosanya/mwanachama-backend-auth v0.1.0
-	github.com/aosanya/mwanachama-backend-catalog v0.1.0
+	github.com/aosanya/mwanachama-backend-catalog v0.3.0
 	github.com/aosanya/mwanachama-backend-comm v0.1.1
 	github.com/aosanya/mwanachama-backend-council v0.1.0
 	github.com/aosanya/mwanachama-backend-custody v0.1.0
 	github.com/aosanya/mwanachama-backend-digitaltwin v0.1.0
 	github.com/aosanya/mwanachama-backend-engage v0.1.0
 	github.com/aosanya/mwanachama-backend-files v0.1.0
-	github.com/aosanya/mwanachama-backend-forms v0.1.0
+	github.com/aosanya/mwanachama-backend-forms v0.2.0
 	github.com/aosanya/mwanachama-backend-git v0.4.0
 	github.com/aosanya/mwanachama-backend-insights v0.1.0
 	github.com/aosanya/mwanachama-backend-market v0.1.0
@@ -31,6 +31,7 @@ require (
 	github.com/jackc/pgx/v5 v5.11.0
 	github.com/modelcontextprotocol/go-sdk v1.7.0
 	gorm.io/driver/postgres v1.6.3
+	gorm.io/driver/sqlite v1.6.0
 	gorm.io/gorm v1.31.2
 )
 
@@ -52,6 +53,7 @@ require (
 	github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8 // indirect
 	github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99 // indirect
 	github.com/kevinburke/ssh_config v1.2.0 // indirect
+	github.com/mattn/go-sqlite3 v1.14.22 // indirect
 	github.com/pjbgf/sha1cd v0.3.2 // indirect
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect
 	github.com/sergi/go-diff v1.3.2-0.20230802210424-5b0b94c5c0d3 // indirect
