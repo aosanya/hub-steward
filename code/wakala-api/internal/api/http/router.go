@@ -81,6 +81,7 @@ func NewRouter(d *Deps) http.Handler {
 	registerMemberNameRoutes(mux, d.Registry, auth)
 	registerLanguageRoutes(mux, d.Registry, d.Languages, auth)
 	registerFormsApprovalRoutes(mux, d.Registry, d.FormsSettings, auth)
+	registerScopedSettingsRoutes(mux, d.Registry, d.ScopedSettings, registrySettingsDirectories(d.Registry), auth)
 	registerNotificationRuleRoutes(mux, d.Registry, d.NotifyRules, auth)
 	registerOperationRoutes(mux, d, auth, &operationCatalog{})
 	registerPlatformOwnerRoutes(mux, auth, newPlatformOwners(d.PlatformOwners, d.Registry))
@@ -91,7 +92,7 @@ func NewRouter(d *Deps) http.Handler {
 	registerMemberSignInRoutes(mux, links)
 	invitations := memberInvitations{reg: d.Registry, accounts: d.MemberAccounts, links: links, residents: d.residentGrants(), mail: d.InvitationMail, refused: d.linkedAgentRefused, holds: d.residentHolds}
 	registerMemberInviteRoutes(mux, auth, invitations)
-	registerTutorRoutes(mux, auth, tutorRoutes{memberInvitations: invitations, seats: d.TutorSeats})
+	registerInvitedSeatRoutes(mux, auth, invitedSeatRoutes{memberInvitations: invitations, pending: d.SeatInvites})
 	registerMemberSessionRoutes(mux, memberSessions{project: d.CatalogAuth, verified: d.verifiedTokens()})
 
 	return withWriteDeadline(responseWriteTimeout, withTenantSlot(allowStudioOrigins(d.StudioOrigins, allowMemberOrigins(d.MemberOrigins, refuseForeignOrigin(append(append([]string{}, d.StudioOrigins...), d.MemberOrigins...), d.PublicBaseURL, limitRequestBody(refuseOversizedQuery(refuseControlCharactersInAddress(refuseControlCharacters(auth, failureLogged(mux))))))))))

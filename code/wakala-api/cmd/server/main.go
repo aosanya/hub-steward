@@ -32,12 +32,13 @@ import (
 	"wakalaserver/internal/launchlog"
 	"wakalaserver/internal/notifyrules"
 	"wakalaserver/internal/reviewruns"
+	"wakalaserver/internal/scopedsettings"
+	"wakalaserver/internal/seatinvites"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
 	"wakalaserver/internal/shopdb"
 	"wakalaserver/internal/specs"
 	"wakalaserver/internal/supabasemgmt"
-	"wakalaserver/internal/tutorseats"
 )
 
 // devSessionSecret signs session cookies when WAKALA_SESSION_SECRET is
@@ -153,9 +154,15 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		os.Exit(1)
 	}
 
-	tutorSeats, err := tutorseats.NewStore(db)
+	seatInvites, err := seatinvites.NewStore(db)
 	if err != nil {
-		logger.Error("could not build tutorseats.Store", "error", err.Error())
+		logger.Error("could not build seatinvites.Store", "error", err.Error())
+		os.Exit(1)
+	}
+
+	scopedSettings, err := scopedsettings.NewStore(db)
+	if err != nil {
+		logger.Error("could not build scopedsettings.Store", "error", err.Error())
 		os.Exit(1)
 	}
 
@@ -413,23 +420,24 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		Operators:      operators,
 		// AdminToken gates POST /auth/credentials — see auth_routes.go's
 		// createCredential for why there is no other door onto it yet.
-		AdminToken:    adminToken,
-		SessionCookie: sessionCookie(logger),
-		APIKeys:       keys,
-		NotifyRules:   notifyRules,
-		Languages:     languageStore,
-		FormsSettings: formsSettings,
-		TutorSeats:    tutorSeats,
-		Insights:      insights,
-		Audit:         auditLog,
-		Council:       council,
-		Catalog:       catalogManager,
-		Ratings:       buildRatings(logger),
-		Reports:       reportsManager,
-		Forms:         formManager,
-		Permissions:   permissionsManager,
-		Workspace:     workspaceManager.manager,
-		Layouts:       workspaceManager.layouts,
+		AdminToken:     adminToken,
+		SessionCookie:  sessionCookie(logger),
+		APIKeys:        keys,
+		NotifyRules:    notifyRules,
+		Languages:      languageStore,
+		FormsSettings:  formsSettings,
+		SeatInvites:    seatInvites,
+		ScopedSettings: scopedSettings,
+		Insights:       insights,
+		Audit:          auditLog,
+		Council:        council,
+		Catalog:        catalogManager,
+		Ratings:        buildRatings(logger),
+		Reports:        reportsManager,
+		Forms:          formManager,
+		Permissions:    permissionsManager,
+		Workspace:      workspaceManager.manager,
+		Layouts:        workspaceManager.layouts,
 	}
 	if reviews != nil {
 		deps.Reviews = reviews

@@ -1,4 +1,4 @@
-package tutorseats
+package seatinvites
 
 import (
 	"context"
@@ -26,9 +26,9 @@ type pendingRow struct {
 	CreatedAt    time.Time
 }
 
-func (pendingRow) TableName() string { return "tutor_pending_invitations" }
+func (pendingRow) TableName() string { return "pending_seat_invitations" }
 
-var ErrNotFound = errors.New("tutorseats: no pending tutor invitation")
+var ErrNotFound = errors.New("seatinvites: no pending seat invitation")
 
 type Store struct{ db *gorm.DB }
 
