@@ -1,8 +1,8 @@
 # One platform, many applications: the reusable design
 
 Status: draft for the owner, 2026-12-02. The decisions it rests on are in the
-hub's rule store (D-70 to D-98, tag `penpapertablet`). The list of nouns in
-section 3 is a proposal and is not yet confirmed.
+hub's rule store (D-70 to D-98, tag `penpapertablet`). The ten nouns in
+section 3 were confirmed by the owner on 2026-12-03 (D-95).
 
 ## 1. The idea
 
@@ -23,7 +23,7 @@ second application is a second template and a second app, not a second hub.
 | The form holds the structure, the catalog holds the data | A form says what is asked. What was answered, marked and counted is kept as catalog records, written by the form's landing. | D-70 |
 | A second domain checks every design | Each hub design page says in a table how a trade workshop is served by the same routes, records and settings. A word that only one domain needs moves into the agency JSON. | D-96 |
 
-## 3. The nouns (proposed)
+## 3. The nouns (confirmed 2026-12-03)
 
 The right-hand columns are two domains side by side. The trade workshop is an
 illustration only: no such agency exists yet.
@@ -102,13 +102,13 @@ live Postgres.
 
 ## 8. Not decided, not checked
 
-- The nouns in section 3 are a proposal. The HUB31 and HUB33 branches still use
-  domain words and need neutral names before they merge (D-95).
-- D-76 is only proposed: one kind of record from one form, a choice landing as
-  its id and label, the catalog record being the copy the apps read.
-- Open numbers and questions: one export per child per hour; what the child's
-  app shows once consent is handled in the app; how long the withdrawal note is
-  kept; whether a mentor can erase their own name.
+- The HUB31 and HUB33 branches still use domain words and need neutral names
+  before they merge (D-95).
+- Settled on 2026-12-03: D-76 (one kind of record from one form, a choice
+  landing as its id and label), D-101 (one export per member per hour), D-102
+  (the withdrawal note is kept as long as the agency exists), D-103 (a mentor's
+  name stays on their marks).
+- Still open: what the child's app shows once consent is handled in the app.
 - The law firm, the municipality, the MAIIC and the IAS agencies have not been
   read against these nouns. The trade workshop is the only second domain tried,
   and only on paper.
