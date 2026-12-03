@@ -86,3 +86,11 @@ func TestThePenPaperTabletTemplateNamesNoCommunityAddressOrPerson(t *testing.T) 
 		}
 	}
 }
+
+func TestThePenPaperTabletTemplateNamesTheRoleKindOfInvitedSeats(t *testing.T) {
+	walk, result := importDemoAgency(t, penPaperTabletTemplate(t))
+	got, err := settingOf(t, walk, result.Instance.ID, "invited_seat_kind")
+	if err != nil || got != "Tutor" {
+		t.Fatalf("invited_seat_kind = %q, %v; want Tutor", got, err)
+	}
+}

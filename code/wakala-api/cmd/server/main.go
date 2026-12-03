@@ -33,6 +33,8 @@ import (
 	"wakalaserver/internal/memberpin"
 	"wakalaserver/internal/notifyrules"
 	"wakalaserver/internal/reviewruns"
+	"wakalaserver/internal/scopedsettings"
+	"wakalaserver/internal/seatinvites"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
 	"wakalaserver/internal/shopdb"
@@ -156,6 +158,18 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 	memberPins, err := memberpin.NewStore(db)
 	if err != nil {
 		logger.Error("could not build memberpin.Store", "error", err.Error())
+		os.Exit(1)
+	}
+
+	seatInvites, err := seatinvites.NewStore(db)
+	if err != nil {
+		logger.Error("could not build seatinvites.Store", "error", err.Error())
+		os.Exit(1)
+	}
+
+	scopedSettings, err := scopedsettings.NewStore(db)
+	if err != nil {
+		logger.Error("could not build scopedsettings.Store", "error", err.Error())
 		os.Exit(1)
 	}
 
@@ -413,23 +427,25 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		Operators:      operators,
 		// AdminToken gates POST /auth/credentials — see auth_routes.go's
 		// createCredential for why there is no other door onto it yet.
-		AdminToken:    adminToken,
-		SessionCookie: sessionCookie(logger),
-		APIKeys:       keys,
-		NotifyRules:   notifyRules,
-		Languages:     languageStore,
-		FormsSettings: formsSettings,
-		MemberPins:    memberPins,
-		Insights:      insights,
-		Audit:         auditLog,
-		Council:       council,
-		Catalog:       catalogManager,
-		Ratings:       buildRatings(logger),
-		Reports:       reportsManager,
-		Forms:         formManager,
-		Permissions:   permissionsManager,
-		Workspace:     workspaceManager.manager,
-		Layouts:       workspaceManager.layouts,
+		AdminToken:     adminToken,
+		SessionCookie:  sessionCookie(logger),
+		APIKeys:        keys,
+		NotifyRules:    notifyRules,
+		Languages:      languageStore,
+		FormsSettings:  formsSettings,
+		MemberPins:     memberPins,
+		SeatInvites:    seatInvites,
+		ScopedSettings: scopedSettings,
+		Insights:       insights,
+		Audit:          auditLog,
+		Council:        council,
+		Catalog:        catalogManager,
+		Ratings:        buildRatings(logger),
+		Reports:        reportsManager,
+		Forms:          formManager,
+		Permissions:    permissionsManager,
+		Workspace:      workspaceManager.manager,
+		Layouts:        workspaceManager.layouts,
 	}
 	deps.WithdrawalServices = apihttp.NewWithdrawalServices(acctRouter, memberPins)
 	if reviews != nil {

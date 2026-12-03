@@ -14,6 +14,7 @@ const (
 	DaysKeptAfterSendingUnmarkedSetting = "days_kept_after_sending_unmarked"
 	WarningDaysSetting                  = "warning_days"
 	ExportMinutesBetweenSetting         = "export_minutes_between"
+	InvitedSeatKindSetting              = "invited_seat_kind"
 	DefaultAttemptWindowSize            = "100"
 )
 
@@ -29,6 +30,7 @@ var AgencyLimits = []AgencyLimit{
 	{Key: DaysKeptAfterSendingUnmarkedSetting},
 	{Key: WarningDaysSetting},
 	{Key: ExportMinutesBetweenSetting},
+	{Key: InvitedSeatKindSetting, Kind: Text},
 	{Key: FileExpiryWorkFormSetting, Kind: Text},
 	{Key: FileExpirySentPathSetting, Kind: DocPath},
 	{Key: FileExpiryMarkFormSetting, Kind: Text},

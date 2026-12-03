@@ -27,8 +27,14 @@ Merged in this order. A branch that an earlier one already carried merged as a n
 | iss-315-export-stamp | 91e29333 | photo warning sweep, `exported_at` stamp | none; the mounted route got the catalog as `Deps.Writer` |
 | iss-317-golden-tools | cd1fd63d | three actor tools in the MCP goldens | `mcp_roster_pin_test.go`: kept this branch's counts, which already include them and the five catalog record tools; the goldens needed no regeneration after all joins |
 | iss-312-parent-send-work | 054a56c8 | guardian lists children and pages and sends work | none; wired here, see below |
+| worktree-agent-a3718fb901cd1e394 | e67b1d8c | HUB27 member sign-in | none |
+| worktree-agent-a0fc266e6df00def0 | 44eb6d2f | HUB28 hub identity route | none |
+| worktree-agent-a17cac66cb4fdbb48 | e1bc6d7a | HUB37 PenPaperTablet template | none; `invited_seat_kind` added to its settings |
+| worktree-agent-a7510a5a15e6a5ea4 | 2ad71b91 | HUB38 starter leads a new group | none |
+| guardian-relation-design, iss-304-305-design, strategy-reusable-design (de627c43), worktree-agent-a2544d9b0f40beed2, -a4e79d8a10c858ae9, -a728637194de67b3c, -a9d43f4dd310dd78d, -ac9ae0058373bc4c9, -a4ff793f236d8c2bb, -a61ae6b325a93d27c, -ad78978512109d57e, -a0486032681bd1b53 | | design pages | none |
+| iss-316-neutral-names | fb017720 | HUB31 invited seats and HUB33 scoped settings, neutral names | `cmd/server/main.go` and `api/http/deps.go`: kept both sides (member PINs and withdrawal beside seat invites and scoped settings) |
 
-Pending: none.
+Pending: none. Left out on purpose: ppt-test-bundle, hub32-standings. Local `dev` is an ancestor of this branch.
 
 ## Wired on top of the merges (TD-7920)
 

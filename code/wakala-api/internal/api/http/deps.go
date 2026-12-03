@@ -21,6 +21,8 @@ import (
 	"wakalaserver/internal/languages"
 	"wakalaserver/internal/memberpin"
 	"wakalaserver/internal/notifyrules"
+	"wakalaserver/internal/scopedsettings"
+	"wakalaserver/internal/seatinvites"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
 	"wakalaserver/internal/withdrawal"
@@ -70,8 +72,10 @@ type Deps struct {
 
 	WithdrawalServices withdrawal.ServicesFor
 
-	Languages     *languages.Store
-	FormsSettings *formsettings.Store
+	Languages      *languages.Store
+	FormsSettings  *formsettings.Store
+	SeatInvites    *seatinvites.Store
+	ScopedSettings *scopedsettings.Store
 
 	MemberPins *memberpin.Store
 

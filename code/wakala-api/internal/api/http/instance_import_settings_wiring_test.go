@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const wiringBlock = `{"export_minutes_between": 30, "file_expiry.work_form": "form-work", "file_expiry.sent_path": "sent.at", "file_expiry.mark_form": "form-mark", "file_expiry.marked_path": "marked.at"}`
+const wiringBlock = `{"invited_seat_kind": "Helper", "export_minutes_between": 30, "file_expiry.work_form": "form-work", "file_expiry.sent_path": "sent.at", "file_expiry.mark_form": "form-mark", "file_expiry.marked_path": "marked.at"}`
 
 func TestAnImportedAgencyCarriesItsFileWiringAndExportInterval(t *testing.T) {
 	w := newStepRunWalk(t, nil)
@@ -14,6 +14,7 @@ func TestAnImportedAgencyCarriesItsFileWiringAndExportInterval(t *testing.T) {
 
 	want := map[string]string{
 		"export_minutes_between":  "30",
+		"invited_seat_kind":       "Helper",
 		"file_expiry.work_form":   "form-work",
 		"file_expiry.sent_path":   "sent.at",
 		"file_expiry.mark_form":   "form-mark",

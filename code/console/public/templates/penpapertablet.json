@@ -12,6 +12,9 @@
     { "code": "comm", "enabled": true },
     { "code": "forms", "enabled": true }
   ],
+  "settings": {
+    "invited_seat_kind": "Tutor"
+  },
   "goals": [],
   "roles": [
     {
