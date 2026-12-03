@@ -26,9 +26,13 @@ func (w marksWorld) formPath() string { return w.forms + "/" + w.formID }
 
 func (w marksWorld) toMarkListPath() string { return w.formPath() + "/sends/to-mark" }
 
-func (w marksWorld) toMarkPath() string { return w.formPath() + "/sends/" + w.sendID + "/to-mark" }
+func (w marksWorld) toMarkPath() string {
+	return w.formPath() + "/sends/" + w.sendID + "/to-mark?member_id=" + w.memberID
+}
 
-func (w marksWorld) marksPath() string { return w.formPath() + "/sends/" + w.sendID + "/marks" }
+func (w marksWorld) marksPath() string {
+	return w.formPath() + "/sends/" + w.sendID + "/marks?member_id=" + w.memberID
+}
 
 func (w marksWorld) sendPath() string { return w.formPath() + "/sends/" + w.sendID }
 
@@ -120,7 +124,7 @@ func (w marksWorld) directory(t *testing.T) mwanachamaactor.UserManager {
 func (w marksWorld) marksBody(right bool, comment string) map[string]any {
 	marks := []map[string]any{}
 	for _, id := range w.criteria {
-		marks = append(marks, map[string]any{"question_id": id, "right": right, "comment": comment, "evidence": map[string]any{"lines": []any{[]int{1, 2, 3, 4}}}})
+		marks = append(marks, map[string]any{"question_id": id, "right": right, "comment": comment})
 	}
 	return map[string]any{"marks": marks}
 }

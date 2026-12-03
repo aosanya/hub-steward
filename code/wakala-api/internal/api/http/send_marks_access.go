@@ -30,6 +30,20 @@ func (k markingDesk) mayRead(ctx context.Context, memberID string) error {
 	return errMarkRefused
 }
 
+func (k markingDesk) marksShownToReader(ctx context.Context, memberID, workID string) (map[string]workMark, error) {
+	mentorErr := k.mayMark(ctx, memberID)
+	if mentorErr != nil && !errors.Is(mentorErr, errMarkRefused) {
+		return nil, mentorErr
+	}
+	if mentorErr != nil {
+		done, err := k.book.isDone(ctx, memberID, workID)
+		if err != nil || !done {
+			return nil, err
+		}
+	}
+	return k.book.ofWork(ctx, memberID, workID)
+}
+
 func (k markingDesk) mentors(ctx context.Context, memberID string) error {
 	seats, err := k.directory.ListGroupsForActor(ctx, memberID)
 	if err != nil {

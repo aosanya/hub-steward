@@ -52,3 +52,23 @@ func TestSendMarks_AGuardianOfAnotherChildCannotReadTheWork(t *testing.T) {
 		t.Fatalf("a guardian of another child reads the work: %d, want 403", code)
 	}
 }
+
+func TestSendMarks_AGuardianSeesNoMarksOnTheWorkUntilMarkingIsDone(t *testing.T) {
+	w := newMarksWorld(t)
+	guardian := w.guardianOf(t, w.memberID, true)
+	if code := w.mark(t, w.leader, true, "ok"); code != http.StatusOK {
+		t.Fatalf("the mentor marks: %d", code)
+	}
+	if markedCriteria(t, w, w.leader)[w.criteria[0]] == nil {
+		t.Fatal("the mentor does not see the mark")
+	}
+	if got := markedCriteria(t, w, guardian); got[w.criteria[0]] != nil {
+		t.Fatalf("the guardian sees marks before marking is done: %v", got)
+	}
+	if code := w.markDone(t, w.leader); code != http.StatusOK {
+		t.Fatalf("done-marking: %d", code)
+	}
+	if markedCriteria(t, w, guardian)[w.criteria[0]] == nil {
+		t.Fatal("the guardian does not see the mark after marking is done")
+	}
+}

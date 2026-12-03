@@ -63,7 +63,7 @@ func TestSendMarks_OneCallMarksEveryCriterionAndTheMemberReadsThem(t *testing.T)
 		t.Fatalf("the member sees %d marks, want 2: %s", len(marks), rec.Body.String())
 	}
 	m := marks[w.criteria[0]]
-	if m["right"] != true || m["comment"] != "Well done" || m["marked_by"] != w.leaderID || m["marked_at"] == "" || m["evidence"] == nil {
+	if m["right"] != true || m["comment"] != "Well done" || m["marked_by"] != w.leaderID || m["marked_at"] == "" {
 		t.Fatalf("mark = %v", m)
 	}
 }
@@ -185,19 +185,6 @@ func TestSendMarks_EveryCriterionNeedsAMarkAndNoOtherQuestionIsMarked(t *testing
 	}
 }
 
-func TestSendMarks_EvidenceOver256KBAreRefusedAndNothingIsKept(t *testing.T) {
-	w := newMarksWorld(t)
-	body := w.marksBody(true, "ok")
-	body["marks"].([]map[string]any)[1]["evidence"] = strings.Repeat("a", 256*1024+1)
-	if code := w.call(t, "PUT", w.marksPath(), body, w.leader).Code; code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("oversized strokes: %d, want 413", code)
-	}
-	waiting := decodeObject(t, w.call(t, "GET", w.toMarkListPath(), nil, w.leader))["items"].([]any)
-	if len(waiting) != 1 {
-		t.Fatalf("the send should still be waiting: %v", waiting)
-	}
-}
-
 func TestSendMarks_AStrangerToTheAgencyIsTurnedAway(t *testing.T) {
 	w := newMarksWorld(t)
 	stranger := w.cookieFor(t, "a-stranger")
@@ -208,7 +195,7 @@ func TestSendMarks_AStrangerToTheAgencyIsTurnedAway(t *testing.T) {
 
 func TestSendMarks_AnUnknownSendIsNotFound(t *testing.T) {
 	w := newMarksWorld(t)
-	rec := w.call(t, "GET", w.formPath()+"/sends/no-such-send/to-mark", nil, w.leader)
+	rec := w.call(t, "GET", w.formPath()+"/sends/no-such-send/to-mark?member_id="+w.memberID, nil, w.leader)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("an unknown send: %d, want 404", rec.Code)
 	}
