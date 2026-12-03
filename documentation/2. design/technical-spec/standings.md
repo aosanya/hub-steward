@@ -24,7 +24,7 @@ All are catalog records in the mount that already holds landed records (D-70). N
 
 The member is the holder of rounds and standings, so the erase by holder (D-74, D-75) reaches them. The level is 1 plus the number of passed rounds of that member on that concept, whichever group they were counted in. It is recounted from the rounds after every change, so a repeated step cannot raise it twice.
 
-A total or a passmark above 1 000 000 000, or more than that in one award of extra marks, is refused, only to keep the arithmetic inside a whole number.
+A total, or one award of extra marks, above 1 000 000 000 is refused, only to keep the arithmetic inside a whole number.
 
 ## Routes
 

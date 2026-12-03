@@ -35,6 +35,8 @@ func (d *Deps) registerStandingRoutes(mux *http.ServeMux, reg agencies.Registry,
 	mux.HandleFunc("PUT "+passmarkPath, auth.require(standingHandler(reg, putPassmark)))
 	mux.HandleFunc("GET "+passmarkPath, auth.require(standingHandler(reg, readPassmark)))
 	mux.HandleFunc("POST "+extraMarksPath, auth.require(standingHandler(reg, postExtraMarks)))
+	mux.HandleFunc("GET "+memberStandingsPath, auth.require(standingHandler(reg, readMemberStandings)))
+	mux.HandleFunc("GET "+groupStandingsPath, auth.require(standingHandler(reg, readGroupStandings)))
 }
 
 func standingHandler(reg agencies.Registry, serve func(http.ResponseWriter, *http.Request, standingDesk)) http.HandlerFunc {
