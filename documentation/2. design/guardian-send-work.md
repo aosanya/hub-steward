@@ -36,7 +36,7 @@ All under `/instances/{instanceID}`, for a signed-in member of the instance. A p
 | Route | Answer |
 | --- | --- |
 | `GET /children` | `{"items": [{"child_id", "name"}]}`, one per accepted, unrevoked, unlapsed guardian delegation of the caller |
-| `GET /children/{child_id}/forms` | `{"items": [{"form_id", "title"}]}`, the published instruments that reach the child |
+| `GET /children/{child_id}/forms` | `{"items": [{"form_id", "title", "photo_question_id"}]}`, the published instruments that reach the child and hold a photo or file question; an instrument with none is left out, because there is nothing to send for it |
 | `POST /children/{child_id}/forms/{form_id}/work` | The kept answers, as `file_submission` answers. Body `{"answers": [{"question_id", "file_ids"}]}` |
 
 Rules of the send:

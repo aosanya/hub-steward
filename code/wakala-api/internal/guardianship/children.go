@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/aosanya/mwanachama-backend-actor/models"
+	formsmodels "github.com/aosanya/mwanachama-backend-forms/models"
 )
 
 func (d Desk) Children(ctx context.Context, callerID string) ([]Child, error) {
@@ -41,7 +42,22 @@ func (d Desk) PagesFor(ctx context.Context, callerID, childID string) ([]Page, e
 	}
 	out := make([]Page, 0, len(forms))
 	for _, form := range forms {
-		out = append(out, Page{ID: form.ID, Title: form.Title})
+		questions, err := d.Pages.ListQuestions(ctx, form.ID)
+		if err != nil {
+			return nil, err
+		}
+		if id := photoQuestionOf(questions); id != "" {
+			out = append(out, Page{ID: form.ID, Title: form.Title, PhotoQuestionID: id})
+		}
 	}
 	return out, nil
+}
+
+func photoQuestionOf(questions []formsmodels.Question) string {
+	for _, question := range questions {
+		if question.AnswerType.HoldsFiles() {
+			return question.ID
+		}
+	}
+	return ""
 }

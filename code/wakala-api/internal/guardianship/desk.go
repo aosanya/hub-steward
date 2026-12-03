@@ -20,8 +20,9 @@ type Child struct {
 }
 
 type Page struct {
-	ID    string `json:"form_id"`
-	Title string `json:"title"`
+	ID              string `json:"form_id"`
+	Title           string `json:"title"`
+	PhotoQuestionID string `json:"photo_question_id"`
 }
 
 type Work struct {
@@ -40,6 +41,7 @@ type Actors interface {
 
 type PagesReaching interface {
 	ListReachingPerson(ctx context.Context, personID string) ([]formsmodels.Form, error)
+	ListQuestions(ctx context.Context, formID string) ([]formsmodels.Question, error)
 }
 
 type Pictures interface {

@@ -51,8 +51,13 @@ func (n *namingPictures) Name(_ context.Context, ownerID string, ids []string) (
 }
 
 type pagesReaching struct {
-	forms map[string][]formsmodels.Form
-	asked []string
+	forms     map[string][]formsmodels.Form
+	questions map[string][]formsmodels.Question
+	asked     []string
+}
+
+func (p *pagesReaching) ListQuestions(_ context.Context, formID string) ([]formsmodels.Question, error) {
+	return p.questions[formID], nil
 }
 
 func (p *pagesReaching) ListReachingPerson(_ context.Context, personID string) ([]formsmodels.Form, error) {
@@ -75,7 +80,13 @@ func newDesk(t *testing.T) desk {
 		world:    w,
 		filer:    &recordingFiler{},
 		pictures: &namingPictures{madeBy: map[string]string{"photo-1": w.guardian, "photo-2": w.guardian, "theirs": w.stranger}},
-		pages:    &pagesReaching{forms: map[string][]formsmodels.Form{w.child: {{ID: "page-1", Title: "Adding to 20"}}}},
+		pages: &pagesReaching{
+			forms: map[string][]formsmodels.Form{w.child: {{ID: "page-1", Title: "Adding to 20"}, {ID: "page-2", Title: "A quiz with no photo"}}},
+			questions: map[string][]formsmodels.Question{
+				"page-1": {{ID: "q-text", AnswerType: formsmodels.AnswerFreeText}, {ID: "q-photo", AnswerType: formsmodels.AnswerPhoto}},
+				"page-2": {{ID: "q-text-2", AnswerType: formsmodels.AnswerFreeText}},
+			},
+		},
 	}
 	d.desk = guardianship.Desk{
 		Delegations: w.um,

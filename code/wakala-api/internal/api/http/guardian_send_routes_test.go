@@ -30,6 +30,10 @@ func (n guardianNames) GetActor(_ context.Context, id string) (actor.Actor, erro
 
 type waitingPages struct{}
 
+func (waitingPages) ListQuestions(context.Context, string) ([]formsmodels.Question, error) {
+	return []formsmodels.Question{{ID: "q-photo", AnswerType: formsmodels.AnswerPhoto}}, nil
+}
+
 func (waitingPages) ListReachingPerson(context.Context, string) ([]formsmodels.Form, error) {
 	return []formsmodels.Form{{ID: "page-1", Title: "Adding to 20"}}, nil
 }
@@ -87,7 +91,7 @@ func TestAGuardianListsTheirChildrenAndPagesAndSendsWork(t *testing.T) {
 	if rec := guardianCall(mux, "parent", "GET", "/instances/i/children", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"name":"Amina"`) {
 		t.Fatalf("children: %d %s", rec.Code, rec.Body)
 	}
-	if rec := guardianCall(mux, "parent", "GET", "/instances/i/children/amina/forms", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Adding to 20") {
+	if rec := guardianCall(mux, "parent", "GET", "/instances/i/children/amina/forms", ""); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Adding to 20") || !strings.Contains(rec.Body.String(), `"photo_question_id":"q-photo"`) {
 		t.Fatalf("pages: %d %s", rec.Code, rec.Body)
 	}
 	rec := guardianCall(mux, "parent", "POST", "/instances/i/children/amina/forms/page-1/work", guardianWork)

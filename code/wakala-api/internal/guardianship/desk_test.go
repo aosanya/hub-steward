@@ -128,10 +128,10 @@ func TestTheChildrenListHoldsOnlyAcceptedGuardianLinksWithNames(t *testing.T) {
 	}
 }
 
-func TestThePagesOfAChildAreReadOnlyForTheirGuardian(t *testing.T) {
+func TestThePagesOfAChildAreThoseThatTakeAPhotoAndReadOnlyForTheirGuardian(t *testing.T) {
 	d := newDesk(t)
 	pages, err := d.desk.PagesFor(context.Background(), d.guardian, d.child)
-	if err != nil || len(pages) != 1 || pages[0].ID != "page-1" || pages[0].Title != "Adding to 20" {
+	if err != nil || len(pages) != 1 || pages[0].ID != "page-1" || pages[0].Title != "Adding to 20" || pages[0].PhotoQuestionID != "q-photo" {
 		t.Fatalf("pages = %+v, err %v", pages, err)
 	}
 	if _, err := d.desk.PagesFor(context.Background(), d.stranger, d.child); !errors.Is(err, guardianship.ErrNoSuchChild) {
