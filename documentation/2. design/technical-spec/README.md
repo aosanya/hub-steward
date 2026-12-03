@@ -36,6 +36,7 @@ How Hub Steward runs an agency on Mwanachama, with the Siaya computer lab as the
 |  | [Records named by key](app-record-keys.md) | How the phone app and the console name a record by its key (ISS-228, ISS-60) |
 |  | [Record codes in an agency file](agency-import-record-codes.md) | How a form step names its record, the code format, and what the import refuses |
 |  | [The photo store and the shrink to 5 MiB](photo-store.md) | The files mount, how a photo over the cap is shrunk, and why the Exif segment is kept |
+|  | [The scheduled photo expiry](photo-expiry.md) | How the sweep schedules it, the two day limits, the wiring settings, and what a record shows after its photo is removed |
 |  | [Settings in an agency file](agency-import-settings.md) | The `settings` block, its four limits, and what the import writes and refuses |
 |  | [Record permissions](record-permissions.md) | What a role may do with a record's rows: field level permissions `record.<code>.add\|edit\|view.<field>` and `delete` that roles carry, rows reached by the tags of the group a person assumes, and the 77 owner decisions (D1 to D77) with the model, the code forms, the issue each decision changes and what is still open |
 |  | [Tag management](tag-management.md) | Where tags are created and given to groups, under Groups: the screens, the data, the guard and the three questions with their answers |
