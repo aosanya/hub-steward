@@ -205,6 +205,21 @@ func TestSendMagicLinkPostsTheEmailWithoutCreatingUsers(t *testing.T) {
 	}
 }
 
+func TestSendMagicLinkCreatingUserAsksTheProjectToCreateTheUser(t *testing.T) {
+	var calls []seen
+	v := projectAnswering(t, status(200), &calls)
+	if err := v.SendMagicLinkCreatingUser(context.Background(), "a@b.c", "https://app/x"); err != nil {
+		t.Fatal(err)
+	}
+	var body map[string]any
+	if err := json.Unmarshal([]byte(calls[0].body), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body["email"] != "a@b.c" || body["create_user"] != true {
+		t.Errorf("body was %v", body)
+	}
+}
+
 func TestSendMagicLinkRefusals(t *testing.T) {
 	if err := (Verifier{}).SendMagicLink(context.Background(), "a@b.c", "x"); !errors.Is(err, ErrNoProject) {
 		t.Errorf("unconfigured: %v", err)
