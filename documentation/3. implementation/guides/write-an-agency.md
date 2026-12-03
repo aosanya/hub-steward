@@ -17,6 +17,7 @@ A template is one JSON document, posted to `POST /instances/import` by the conso
 | `values`, `rules`, `value_attachments`, `rule_attachments`, `controls`, `control_attachments` | Rules and values are imported as controls (`instance_import_controls.go`); attachments tie one to a role, goal, objective, workflow or work item |
 | `modules` | Which modules to switch on |
 | `records`, `risks`, `risk_pathways` | Standing forms for a workflow, and the risk library |
+| `settings` | Key and value limits written into the agency's catalog settings ([Settings in an agency file](../../2.%20design/technical-spec/agency-import-settings.md)) |
 
 The type has no field for `objective_modules`, `work_plans`, `drafts`, `publications`, `levels` or `departments`. Several templates carry them (Siaya has `objective_modules`; the grid, freight and mobile money templates have `levels` and `departments`), and the import does not use them.
 
