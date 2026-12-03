@@ -16,6 +16,10 @@ type Named struct {
 }
 
 func (s *Store) Name(ctx context.Context, ownerID string, fileIDs []string) (Named, error) {
+	photoFolder, err := s.folder(ctx, ownerID, folderName)
+	if err != nil {
+		return Named{}, err
+	}
 	capturedFolder, err := s.folder(ctx, ownerID, capturedFolderName)
 	if err != nil {
 		return Named{}, err
@@ -29,7 +33,7 @@ func (s *Store) Name(ctx context.Context, ownerID string, fileIDs []string) (Nam
 		if err != nil {
 			return Named{}, fmt.Errorf("photostore: %w", err)
 		}
-		if file.CreatedBy != ownerID {
+		if file.CreatedBy != ownerID || (file.FolderID != photoFolder && file.FolderID != capturedFolder) {
 			return Named{}, ErrNotYours
 		}
 		out.FileIDs = append(out.FileIDs, id)
