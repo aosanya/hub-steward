@@ -1,45 +1,63 @@
 # HUB35: AI suggests a mark per sum
 
-Board penpapertablet. The admin app needs `SuggestApi.suggest(work)`: for each sum, right or wrong and an optional step to point at. The hub must send an image, or strokes, to a vision model and read the suggestion back.
+Board penpapertablet. The admin app calls `SuggestApi.suggest(work)`: for each sum, right or wrong and an optional step to point at. The hub sends one picture to the agency's AI account and reads the suggestion back. Built in TD-7977 on `mwanachama-backend-ai` v0.1.1, which accepts picture parts in a chat message (see that repo's `documentation/2. design/chat-pictures.md`).
 
-## What exists today
+## Owner answers (issue Log, 2026-12-03)
 
-Paths are in the sibling `mwanachama-backend-ai` v0.1.0, which the hub imports (`code/wakala-api/go.mod`). Nothing in wakala-api sends chat itself; `internal/testruns/aimodel.go` and `internal/reviewruns/model.go` call `Manager.ChatAccount`.
+- The AI help may send a picture of work to an outside AI company, anonymous: no name, id or school.
+- Only the admin app marks; the learner's app never calls the route.
+- The company is whichever the agency set up on its default AI account.
+- D-99: the input is a picture (the paper photo or the flattened canvas), never strokes.
 
-- Tool `ai_chat_account` is operation `chat_account`, `POST /agencies/{agencyID}/accounts/{accountID}/chat`, calling `ChatAccountAs` (`ai.operations.json:277-283`).
-- `ChatAccountAs` (`assistant_limits.go:44`) sets the person, runs the per-person day and month assistant limit (`CheckPersonShare`, `assistant_limits.go:52`), then `ChatAccount`.
-- `ChatAccount` (`chat.go:57`): account must be enabled and its provider `openai_compatible` or `anthropic` (`chat.go:27`, `chat_check.go:22-27`); validates the conversation (`chat_check.go:44-64`); `HoldRequest` applies the limits for the account and role and reserves a slot (`chat.go:72`, `usage_hold.go:51`); `Call` sends to the provider (`chat.go:80`, `adapter_call.go:12`); `hold.Settle` records tokens in and out as usage (`chat.go:84`).
-- The message type is string only. `models.ChatMessage.Content string` (`models/chat.go:14-19`), converted to `Message.Content string` (`chat_wire.go:18-23`) and written to the wire as `"content": m.Content` for OpenAI-compatible (`chat_wire.go:43-59`) and Anthropic (`chat_wire.go:62-82`). No image, no content blocks, no vision handling anywhere in the module.
-- Size limits: 200 messages, 1 MiB total of `len(Content)` (`chat_check.go:12-14`, `chat_check.go:47-63`).
-- `ai_check_limits` and `ai_record_usage` are separate tools for callers that call a provider themselves. `ChatAccount` already counts the call, so a chat route needs neither.
+## The route
 
-## Consequence
+`POST /instances/{instanceID}/marking/suggest`
 
-An image or strokes cannot go through `ai_chat_account` today. A base64 image pasted into `content` as text would be sent as text, would be read as characters by the model, and would count against the 1 MiB text cap. Sending an image properly needs a change in `mwanachama-backend-ai`: message content as blocks (text and image) and the two provider wire encodings. That is a sibling-repo change and is not made here. The hub cannot work around it without calling `Call` with its own provider request, which would copy the backend into the hub.
+| Part | What is built |
+|---|---|
+| Body | `{account_id?, role_id?, picture: {file_id} or {image: base64, media_type?}, sums: [{id, text?}]}`. Exactly one of `file_id` and `image`. 1 to 50 sums, each with its own non-blank id and text of at most 500 characters |
+| Picture by file id | A file id from the picture route of ISS-310. It is read with the same reader and the same read check as `GET /instances/{instanceID}/pictures/{fileID}`, so the caller must be allowed to read that file |
+| Picture inline | Standard base64 of a PNG or JPEG. A JSON body on this path may be 3 MiB, other JSON paths keep 1 MiB |
+| Picture rules | PNG or JPEG by the bytes themselves (a stated `media_type` that disagrees is refused), at most 1.5 MiB, which is the limit of the AI backend. The app shrinks the picture first |
+| Who may call | A signed-in member of the instance. The route cannot tell the admin app from the learner's app; the AI backend counts the call against the signed-in person's day and month limit |
+| Account | `account_id` or, when left out, the agency's default account. `role_id`, when sent, passes through to the chat |
+| Chat | `ChatAccountAs` with kind `chat`, the caller as person, one user message: the prompt as text and the picture as one image part. No limit or usage code in the hub |
 
-Nothing fits wakala-api alone, so nothing is built.
+## What the model is sent
 
-## Open questions for the owner
+One instruction text, the numbered sums (`Sum 1: 12 + 29`, or `Sum 1` when the app sent no text) and the picture. The sum ids of the app, the file id, the instance, the caller and every name stay in the hub; the answer is matched back by the sum number.
 
-| # | Question | Recommendation |
+## What comes back
+
+The model is asked for JSON only: `{"marks":[{"sum":1,"right":true},{"sum":2,"right":false,"step":"..."}]}`. The parse is strict. No code fence, no words around it, no unknown field; exactly one entry for every sum, none twice, none out of range; `right` is a boolean; `step` only on a wrong sum, not blank, at most 200 characters. Anything else is `unreadable`. A mark is never guessed.
+
+| Status | Body | When |
 |---|---|---|
-| 1 | Which providers and models may see a child's work? | Anthropic only, one named vision model, set on the default account; the account list already shows which are enabled. |
-| 2 | Image size and count limit | At most 6 images per call, each at most 1.5 MiB after the app shrinks it to 1568 px on the long side, PNG or JPEG. Refuse above that with a plain message. |
-| 3 | How strokes are encoded | The app draws the strokes to one PNG and sends that. A vision model reads pictures, not point lists, and one encoding means one path to test. Offer strokes as JSON text later only if the photo path proves too costly. |
-| 4 | Cost and usage limits for children's data | Use the existing role limits: one AI role `mark-suggester`, with a day limit per account and the assistant per-person limit. Count one call per page of sums, not per sum. |
-| 5 | Privacy of a child's work sent to a third party | Needs the owner and a guardian consent line before launch. Recommend: send no name, no id and no school; keep nothing but usage (the chat route already stores only usage); the in-force consent from `custody_get_in_force_consent` is checked before the first call. |
-| 6 | How the answer is parsed | Ask the model for JSON only, one object per sum: `{sum, right, step}`. Parse strictly; on anything else answer `unreadable` and let the app show no mark. Never guess a mark. |
-| 7 | Who is the caller | The admin app's signed-in person, so the per-person limit applies to the adult, not the child. Confirm. |
+| 200 | `{marks: [{sum_id, right, step?}], usage: {tokens_in, tokens_out}}` | The answer parsed |
+| 422 | `{error: "unreadable"}` | The answer is not that JSON |
+| 400 | `{error}` | The picture is oversized, not a PNG or JPEG, not valid base64, or both or neither of `file_id` and `image`; the sums are empty, repeated or too long; the chat refuses the request |
+| 404 | `{error}` | The file id is missing or not readable by the caller; the account or role is not found; the caller is not a member |
+| 409 | `{error}` | No default account, the account is turned off or has no key, or its model cannot chat |
+| 429 | `{error: "limit reached: ..."}` | The account's limit or the person's limit is reached |
+| 502 | `{error}` | The AI company refused, errored or could not be reached |
+| 503 | `{error}` | The hub has no AI set up |
 
-## Proposed routes
+## Decisions of the questions still open
 
-Backend change first (sibling `mwanachama-backend-ai`): `ChatMessage.Content` stays; add `ChatMessage.Parts []ChatPart` where a part is `{type: text|image, text, media_type, data}`, encoded as OpenAI `image_url` data URLs and Anthropic `image` blocks. `ai_chat_account` gains the same field. Hub route on top:
-
-| Path | Body | Answer |
+| # | Question | Answer built |
 |---|---|---|
-| `POST /agencies/{agencyID}/marking/suggest` | `{account_id?, role_id?, page: {image: base64, media_type}, sums: [{id, text?}]}` | `200 {marks: [{sum_id, right: bool, step?: string}], usage: {tokens_in, tokens_out}}` |
-| same, unreadable answer | same | `422 {error: "unreadable"}` |
-| same, limit reached | same | `429 {error: "limit reached: <reason>"}` |
-| same, image too big or wrong type | same | `400 {error: "<reason>"}` |
+| 2 | Image limits | One picture, 1.5 MiB, PNG or JPEG. The AI backend allows six images per call; the route sends one |
+| 3 | Strokes | The app draws one picture (D-99); no strokes on the wire |
+| 4 | Cost | One call per page of sums. A `mark-suggester` AI role with its own day limit is set by the agency and named in `role_id`; nothing in the hub forces it |
+| 5 | Consent | Not checked by the route. D-91 puts consent outside the app; whether the hub checks `custody_get_in_force_consent` before the first call is still to settle |
+| 6 | Parsing | Strict, as above |
+| 7 | Caller | The signed-in adult; the per-person limit applies to that person |
 
-The hub route builds the prompt, calls `ChatAccountAs` with kind and role, parses the JSON, and returns marks. It does no limit or usage code of its own.
+## Still not done
+
+- Only a mentor of the work should call this; the route admits any member of the instance.
+- The 5 MiB stored picture is refused when over 1.5 MiB; the app must send a smaller one.
+
+## Code
+
+`code/wakala-api/internal/api/http`: `mark_suggest_routes.go` (route, chat call, errors), `mark_suggest_prompt.go` (prompt, strict parse, sums check), `mark_suggest_picture.go` (picture by file id or inline, size and type). Tests with a fake chat: `mark_suggest_test.go`, `mark_suggest_refusals_test.go`.

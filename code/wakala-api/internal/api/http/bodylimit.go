@@ -26,5 +26,15 @@ func bodyLimitFor(r *http.Request) int64 {
 	if isPictureUpload(r) {
 		return maxPictureBody
 	}
+	if isMarkSuggest(r) {
+		return maxSuggestBody
+	}
+	return maxRequestBody
+}
+
+func jsonBodyCeiling(r *http.Request) int64 {
+	if isMarkSuggest(r) {
+		return maxSuggestBody
+	}
 	return maxRequestBody
 }

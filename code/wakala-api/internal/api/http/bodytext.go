@@ -48,9 +48,10 @@ func readScannedBody(w http.ResponseWriter, r *http.Request, body io.Reader, rec
 		writeErr(w, http.StatusRequestEntityTooLarge, "request body too large")
 		return nil, false
 	}
+	ceiling := jsonBodyCeiling(r)
 	limit := int64(anonymousJSONBodyBytes)
 	if r.ContentLength > limit {
-		limit = maxRequestBody
+		limit = ceiling
 	}
 	if r.ContentLength > limit {
 		writeErr(w, http.StatusRequestEntityTooLarge, "request body too large")
@@ -61,14 +62,14 @@ func readScannedBody(w http.ResponseWriter, r *http.Request, body io.Reader, rec
 		writeReadErr(w, err)
 		return nil, false
 	}
-	if int64(len(raw)) > limit && limit < maxRequestBody && recognised() {
-		more, err := io.ReadAll(io.LimitReader(body, maxRequestBody-int64(len(raw))+1))
+	if int64(len(raw)) > limit && limit < ceiling && recognised() {
+		more, err := io.ReadAll(io.LimitReader(body, ceiling-int64(len(raw))+1))
 		if err != nil {
 			writeReadErr(w, err)
 			return nil, false
 		}
 		raw = append(raw, more...)
-		limit = maxRequestBody
+		limit = ceiling
 	}
 	if int64(len(raw)) > limit {
 		writeErr(w, http.StatusRequestEntityTooLarge, "request body too large")
