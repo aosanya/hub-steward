@@ -1,0 +1,77 @@
+{
+  "_template": {
+    "archetype": "PenPaperTablet"
+  },
+  "agency": {
+    "name": "PenPaperTablet",
+    "description": "A school or community that sets paper practice pages for children aged 6 to 10 and marks the work they send in. Adults lead groups, tutors help named learners, and a learner signs in with a PIN. A class and a family are the same kind of group.",
+    "enabled": true
+  },
+  "modules": [
+    { "code": "actor", "enabled": true },
+    { "code": "comm", "enabled": true },
+    { "code": "forms", "enabled": true }
+  ],
+  "goals": [],
+  "roles": [
+    {
+      "id": "R-1",
+      "code": "R-1",
+      "name": "Adult",
+      "description": "A signed-in adult who leads no group yet. Holds no seat in any group.",
+      "permissions": ["group.manage", "group.view", "member.view", "notification.read"]
+    },
+    {
+      "id": "R-2",
+      "code": "R-2",
+      "name": "Group leader",
+      "description": "An adult who started a group, a teacher or a guardian alike. Holds the seat that leads the group; an adult may lead any number of groups.",
+      "permissions": [
+        "ai.use",
+        "application.decide",
+        "application.file",
+        "form.compose",
+        "form.manage",
+        "form.results",
+        "form.send",
+        "group.manage",
+        "group.settings",
+        "group.view",
+        "join_request.decide",
+        "member.add",
+        "member.edit",
+        "member.invite",
+        "member.remove",
+        "member.view",
+        "notification.read",
+        "role.assign"
+      ]
+    },
+    {
+      "id": "R-3",
+      "code": "R-3",
+      "name": "Tutor",
+      "description": "An adult a Group leader added to help named learners. Leads no group.",
+      "permissions": [
+        "ai.use",
+        "application.decide",
+        "application.file",
+        "form.compose",
+        "form.manage",
+        "form.results",
+        "form.send",
+        "group.view",
+        "member.edit",
+        "member.view",
+        "notification.read"
+      ]
+    },
+    {
+      "id": "R-4",
+      "code": "R-4",
+      "name": "Learner",
+      "description": "A child aged 6 to 10 with no email or phone, added by a Group leader with a 4-digit PIN. Sits in each group the child is in, and is counted as a member of it.",
+      "permissions": ["chat.post", "chat.thread", "form.answer", "notification.raise"]
+    }
+  ]
+}

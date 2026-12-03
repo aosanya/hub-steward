@@ -53,6 +53,7 @@ const words = {
     templateClinical: "Clinical research",
     templateGrid: "Electric grid utility",
     templateMoney: "Mobile money operator",
+    templatePenPaperTablet: "PenPaperTablet",
     templateCounts: "{roles} roles · {goals} goals",
     agencyCounts: "{roles} roles · {goals} goals · {workflows} workflows",
     "field.agencyFile": "Import from a file",
@@ -919,11 +920,11 @@ describe("the create page", () => {
 });
 
 describe("the template choice on the create page", () => {
-  it("offers the eight templates of the bundle with their roles and goals, the computer lab chosen", () => {
+  it("offers the nine templates of the bundle with their roles and goals, the computer lab chosen", () => {
     renderEntry("/create");
     const group = screen.getByRole("radiogroup", { name: "Start from" });
     const radios = within(group).getAllByRole("radio");
-    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["siaya-lab", "farmers", "boda-boda-riders", "logistics-freight-company", "agricultural-drone-crop-spraying-service", "clinical-research-organization", "electric-grid-utility", "mobile-money-operator"]);
+    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(["siaya-lab", "farmers", "boda-boda-riders", "logistics-freight-company", "agricultural-drone-crop-spraying-service", "clinical-research-organization", "electric-grid-utility", "mobile-money-operator", "penpapertablet"]);
     expect(within(group).getByLabelText(/Computer lab/)).toBeChecked();
     expect(within(group).getByText("3 roles · 4 goals")).toBeInTheDocument();
     expect(within(group).getByText("9 roles · 4 goals")).toBeInTheDocument();
@@ -933,6 +934,7 @@ describe("the template choice on the create page", () => {
     expect(within(group).getByLabelText(/Clinical research/)).toBeInTheDocument();
     expect(within(group).getByLabelText(/Electric grid utility/)).toBeInTheDocument();
     expect(within(group).getByLabelText(/Mobile money operator/)).toBeInTheDocument();
+    expect(within(group).getByLabelText(/PenPaperTablet/)).toBeInTheDocument();
   });
 
   it("starts from the template the deployment names when the bundle has it", async () => {
