@@ -3,6 +3,7 @@ package agencies
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	mwanachamaaccounting "github.com/aosanya/mwanachama-backend-accounting"
 	mwanachamacatalog "github.com/aosanya/mwanachama-backend-catalog"
@@ -12,6 +13,7 @@ import (
 
 type catalogRecordWriter struct {
 	catalog func(ctx context.Context) (mwanachamacatalog.CatalogManager, error)
+	tally   TallyWiring
 }
 
 func (w catalogRecordWriter) Write(ctx context.Context, landed mwanachamaforms.LandedRecord) error {
@@ -31,8 +33,14 @@ func (w catalogRecordWriter) Write(ctx context.Context, landed mwanachamaforms.L
 	if err != nil {
 		return err
 	}
-	_, err = cm.PutRecord(ctx, mwanachamacatalog.Record{SubjectID: name, HolderID: holder, ScopeID: scope, Doc: string(doc)})
-	return err
+	saved, err := cm.PutRecord(ctx, mwanachamacatalog.Record{SubjectID: name, HolderID: holder, ScopeID: scope, Doc: string(doc)})
+	if err != nil || !w.tally.covers(name) || !isNewRecord(saved) {
+		return err
+	}
+	if err := w.tally.count(ctx, cm, saved, landed.Fields); err != nil {
+		return fmt.Errorf("%w: %w", ErrTallyAfterSave, err)
+	}
+	return nil
 }
 
 func (r *registry) recordWritersIn(id string) mwanachamaforms.RecordWriters {
@@ -41,7 +49,7 @@ func (r *registry) recordWritersIn(id string) mwanachamaforms.RecordWriters {
 		case moduleCatalog:
 			return catalogRecordWriter{catalog: func(ctx context.Context) (mwanachamacatalog.CatalogManager, error) {
 				return r.CatalogManager(ctx, id, MountFormRecords)
-			}}, true
+			}, tally: DefaultTallyWiring()}, true
 		case moduleAccounting:
 			return ledgerEntryWriter{ledger: func(ctx context.Context) (mwanachamaaccounting.LedgerRepository, error) {
 				return r.LedgerRepository(ctx, id)
