@@ -72,7 +72,7 @@ func TestCatalogWriterCreatesARecordAndUpdatesItOnTheSameKey(t *testing.T) {
 	}
 	var doc map[string]any
 	for _, r := range records {
-		if r.HolderID == `{"full_name":"Ilona Test","member":"mem-1"}` {
+		if r.HolderID == "mem-1" && r.ScopeID == "full_name=Ilona Test" {
 			if err := json.Unmarshal([]byte(r.Doc), &doc); err != nil {
 				t.Fatal(err)
 			}
@@ -146,7 +146,8 @@ func TestASubmittedAnswerLandsInTheCatalogAndAResendUpdatesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, answer := range []string{"North", "South"} {
-		if _, err := fm.SubmitAnswers(ctx, form.ID, "mem-1", []formsmodels.Answer{{QuestionID: ward.ID, ValueText: answer}}); err != nil {
+		answers := []formsmodels.Answer{{QuestionID: ward.ID, ValueText: answer}}
+		if _, err := fm.SubmitAnswers(ctx, form.ID, "mem-1", answers); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -154,7 +155,7 @@ func TestASubmittedAnswerLandsInTheCatalogAndAResendUpdatesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(records) != 1 || records[0].Doc != `{"ward":"South"}` {
+	if len(records) != 1 || records[0].Doc != `{"ward":"South"}` || records[0].HolderID != "mem-1" {
 		t.Fatalf("records = %+v, want one holding ward South", records)
 	}
 }
