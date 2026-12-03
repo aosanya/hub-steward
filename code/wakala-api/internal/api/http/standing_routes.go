@@ -17,7 +17,10 @@ const (
 	passmarkPath        = standingGroupPrefix + "/concepts/{concept_id}/passmark"
 )
 
-var errGroupUnknown = errors.New("no such group")
+var (
+	errGroupUnknown  = errors.New("no such group")
+	errMemberUnknown = errors.New("no such member")
+)
 
 type standingDesk struct {
 	caller    string
@@ -31,6 +34,7 @@ func (d *Deps) registerStandingRoutes(mux *http.ServeMux, reg agencies.Registry,
 	}
 	mux.HandleFunc("PUT "+passmarkPath, auth.require(standingHandler(reg, putPassmark)))
 	mux.HandleFunc("GET "+passmarkPath, auth.require(standingHandler(reg, readPassmark)))
+	mux.HandleFunc("POST "+extraMarksPath, auth.require(standingHandler(reg, postExtraMarks)))
 }
 
 func standingHandler(reg agencies.Registry, serve func(http.ResponseWriter, *http.Request, standingDesk)) http.HandlerFunc {
@@ -58,8 +62,10 @@ func openStandingDesk(ctx context.Context, reg agencies.Registry, instanceID str
 
 func writeStandingErr(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, errGroupUnknown), errors.Is(err, standing.ErrNoPassmark):
+	case errors.Is(err, errGroupUnknown), errors.Is(err, errMemberUnknown), errors.Is(err, standing.ErrNoPassmark), errors.Is(err, standing.ErrNoRound):
 		writeErr(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, errMarkOwnWork):
+		writeErr(w, http.StatusForbidden, err.Error())
 	case errors.Is(err, standing.ErrInvalid):
 		writeErr(w, http.StatusBadRequest, err.Error())
 	default:

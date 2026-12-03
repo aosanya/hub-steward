@@ -97,23 +97,14 @@ func (k markingDesk) mayMark(ctx context.Context, memberID string) error {
 }
 
 func (k markingDesk) mentors(ctx context.Context, memberID string) error {
-	seats, err := k.directory.ListGroupsForActor(ctx, memberID)
+	led, err := ledSeats(ctx, k.directory, k.caller, memberID)
 	if err != nil {
 		return err
 	}
-	for _, seat := range seats {
-		if seat.Deleted {
-			continue
-		}
-		leads, err := k.directory.IsGroupLeader(ctx, seat.GroupID, k.caller)
-		if err != nil {
-			return err
-		}
-		if leads {
-			return nil
-		}
+	if len(led) == 0 {
+		return errMarkRefused
 	}
-	return errMarkRefused
+	return nil
 }
 
 func (k markingDesk) workOf(ctx context.Context, workID, memberID string) (formsmodels.Send, error) {

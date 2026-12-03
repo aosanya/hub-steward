@@ -32,23 +32,25 @@ var (
 )
 
 type workMark struct {
-	FormID     string `json:"form_id"`
-	WorkID     string `json:"work_id"`
-	QuestionID string `json:"question_id"`
-	Right      bool   `json:"right"`
-	Comment    string `json:"comment"`
-	PictureID  string `json:"evidence_file_id,omitempty"`
-	MarkedBy   string `json:"marked_by"`
-	MarkedAt   string `json:"marked_at"`
-	ChangedAt  string `json:"changed_at,omitempty"`
-	Sequence   int    `json:"sequence"`
+	FormID     string   `json:"form_id"`
+	WorkID     string   `json:"work_id"`
+	QuestionID string   `json:"question_id"`
+	Right      bool     `json:"right"`
+	Comment    string   `json:"comment"`
+	PictureID  string   `json:"evidence_file_id,omitempty"`
+	ConceptIDs []string `json:"concept_ids,omitempty"`
+	MarkedBy   string   `json:"marked_by"`
+	MarkedAt   string   `json:"marked_at"`
+	ChangedAt  string   `json:"changed_at,omitempty"`
+	Sequence   int      `json:"sequence"`
 }
 
 type markGiven struct {
-	QuestionID string `json:"question_id"`
-	Right      bool   `json:"right"`
-	Comment    string `json:"comment"`
-	PictureID  string `json:"evidence_file_id"`
+	QuestionID string   `json:"question_id"`
+	Right      bool     `json:"right"`
+	Comment    string   `json:"comment"`
+	PictureID  string   `json:"evidence_file_id"`
+	ConceptIDs []string `json:"concept_ids"`
 }
 
 type marksGiven struct {
@@ -195,7 +197,7 @@ func (b markBook) checked(given marksGiven) error {
 	if missing := b.unmarked(seen); len(missing) > 0 {
 		return fmt.Errorf("%w: every criterion needs a mark, missing %s", errMarkInvalid, strings.Join(missing, ", "))
 	}
-	return nil
+	return given.conceptsAreIDs()
 }
 
 func (b markBook) unmarked(seen map[string]bool) []string {
@@ -225,7 +227,7 @@ func (b markBook) markAll(ctx context.Context, memberID, workID, markedBy string
 		if err != nil {
 			return nil, err
 		}
-		m := workMark{FormID: b.formID, WorkID: workID, QuestionID: g.QuestionID, Right: g.Right, Comment: g.Comment, PictureID: g.PictureID, MarkedBy: markedBy, MarkedAt: at, ChangedAt: earlier.ChangedAt, Sequence: earlier.Sequence + 1}
+		m := workMark{FormID: b.formID, WorkID: workID, QuestionID: g.QuestionID, Right: g.Right, Comment: g.Comment, PictureID: g.PictureID, ConceptIDs: g.ConceptIDs, MarkedBy: markedBy, MarkedAt: at, ChangedAt: earlier.ChangedAt, Sequence: earlier.Sequence + 1}
 		if done && differsFrom(earlier, m) {
 			m.ChangedAt = at
 		}
