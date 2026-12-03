@@ -53,14 +53,14 @@ func TestCatalogWriterCreatesARecordAndUpdatesItOnTheSameKey(t *testing.T) {
 	cm := registerCatalog(t, sqliteDB(t))
 	w := writerOver(cm)
 	ctx := context.Background()
-	key := map[string]string{"holder": "mem-1", "full_name": "Ilona Test"}
+	key := map[string]string{"member": "mem-1", "full_name": "Ilona Test"}
 	if err := w.Write(ctx, landed("person", key, map[string]any{"ward": "North"})); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.Write(ctx, landed("person", key, map[string]any{"ward": "South"})); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.Write(ctx, landed("person", map[string]string{"holder": "mem-2", "full_name": "Bela Test"}, map[string]any{"ward": "North"})); err != nil {
+	if err := w.Write(ctx, landed("person", map[string]string{"member": "mem-2", "full_name": "Bela Test"}, map[string]any{"ward": "North"})); err != nil {
 		t.Fatal(err)
 	}
 	records, err := cm.ListRecords(ctx, "person", "")
@@ -131,8 +131,8 @@ func TestASubmittedAnswerLandsInTheCatalogAndAResendUpdatesIt(t *testing.T) {
 		Title: "Synthetic registration", ClosesAt: "2099-01-01T00:00:00Z", OriginatorChapterID: "g-1",
 		CreatedBy: "author-1", Audience: formsmodels.AudienceMember, CollectionMode: formsmodels.CollectionSelf,
 		LandsIn: formsmodels.LandsIn{
-			Record: "catalog.person", KeyedBy: []string{"holder"},
-			FieldMap: map[string]string{"Ward": "ward", "Holder": "holder"},
+			Record: "catalog.person", KeyedBy: []string{"member"},
+			FieldMap: map[string]string{"Ward": "ward"},
 		},
 	})
 	if err != nil {
@@ -142,15 +142,11 @@ func TestASubmittedAnswerLandsInTheCatalogAndAResendUpdatesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	holder, _, err := fm.AddQuestion(ctx, formsmodels.QuestionDraft{Question: formsmodels.Question{FormID: form.ID, Prompt: "Holder", AnswerType: formsmodels.AnswerFreeText}})
-	if err != nil {
-		t.Fatal(err)
-	}
 	if _, _, err := fm.Publish(ctx, form.ID, "", "author-1", ""); err != nil {
 		t.Fatal(err)
 	}
 	for _, answer := range []string{"North", "South"} {
-		answers := []formsmodels.Answer{{QuestionID: ward.ID, ValueText: answer}, {QuestionID: holder.ID, ValueText: "mem-1"}}
+		answers := []formsmodels.Answer{{QuestionID: ward.ID, ValueText: answer}}
 		if _, err := fm.SubmitAnswers(ctx, form.ID, "mem-1", answers); err != nil {
 			t.Fatal(err)
 		}
@@ -159,7 +155,7 @@ func TestASubmittedAnswerLandsInTheCatalogAndAResendUpdatesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(records) != 1 || records[0].Doc != `{"holder":"mem-1","ward":"South"}` {
+	if len(records) != 1 || records[0].Doc != `{"ward":"South"}` || records[0].HolderID != "mem-1" {
 		t.Fatalf("records = %+v, want one holding ward South", records)
 	}
 }

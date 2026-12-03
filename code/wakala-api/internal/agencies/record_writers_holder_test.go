@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-func TestTheKeyPartNamedHolderIsTheHolderAndTheOtherPartsMakeTheScope(t *testing.T) {
+func TestTheKeyPartNamedMemberIsTheHolderAndTheOtherPartsMakeTheScope(t *testing.T) {
 	cm := registerCatalog(t, sqliteDB(t))
 	w := writerOver(cm)
 	ctx := context.Background()
-	key := map[string]string{"holder": "h-1", "week": "w5", "book": "b2"}
+	key := map[string]string{"member": "h-1", "week": "w5", "book": "b2"}
 	if err := w.Write(ctx, landed("entry", key, map[string]any{"score": 3})); err != nil {
 		t.Fatal(err)
 	}
@@ -26,9 +26,9 @@ func TestTheKeyPartNamedHolderIsTheHolderAndTheOtherPartsMakeTheScope(t *testing
 	}
 }
 
-func TestAKeyWithOnlyAHolderLeavesTheScopeEmpty(t *testing.T) {
+func TestAKeyWithOnlyAMemberLeavesTheScopeEmpty(t *testing.T) {
 	cm := registerCatalog(t, sqliteDB(t))
-	if err := writerOver(cm).Write(context.Background(), landed("entry", map[string]string{"holder": "h-1"}, map[string]any{"score": 3})); err != nil {
+	if err := writerOver(cm).Write(context.Background(), landed("entry", map[string]string{"member": "h-1"}, map[string]any{"score": 3})); err != nil {
 		t.Fatal(err)
 	}
 	records, err := cm.ListRecordsOfHolder(context.Background(), "entry", "h-1", "")
@@ -48,7 +48,7 @@ func TestASecondWriteOnTheSameHolderAndScopeUpdatesAndAnotherScopeAdds(t *testin
 		scope string
 		score int
 	}{{"w5", 1}, {"w5", 2}, {"w6", 4}} {
-		if err := w.Write(ctx, landed("entry", map[string]string{"holder": "h-1", "week": write.scope}, map[string]any{"score": write.score})); err != nil {
+		if err := w.Write(ctx, landed("entry", map[string]string{"member": "h-1", "week": write.scope}, map[string]any{"score": write.score})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -73,7 +73,7 @@ func TestOneHolderIsNeverFoundByAnotherThatSharesItsStart(t *testing.T) {
 	w := writerOver(cm)
 	ctx := context.Background()
 	for _, holder := range []string{"h-1", "h-10"} {
-		if err := w.Write(ctx, landed("entry", map[string]string{"holder": holder, "week": "w5"}, map[string]any{"score": 1})); err != nil {
+		if err := w.Write(ctx, landed("entry", map[string]string{"member": holder, "week": "w5"}, map[string]any{"score": 1})); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -86,18 +86,19 @@ func TestOneHolderIsNeverFoundByAnotherThatSharesItsStart(t *testing.T) {
 	}
 }
 
-func TestARecordWithNoKeyPartNamedHolderIsRefusedAndNothingIsWritten(t *testing.T) {
+func TestARecordWithNoKeyPartNamedMemberIsRefusedAndNothingIsWritten(t *testing.T) {
 	cm := registerCatalog(t, sqliteDB(t))
 	ctx := context.Background()
 	for name, key := range map[string]map[string]string{
-		"member only":          {"member": "mem-1"},
-		"holder in wrong case": {"Holder": "h-1"},
+		"week only":            {"week": "w5"},
+		"member in wrong case": {"Member": "h-1"},
+		"member empty":         {"member": "", "week": "w5"},
 		"empty key":            {},
 		"nil key":              nil,
 	} {
 		err := writerOver(cm).Write(ctx, landed("entry", key, map[string]any{"score": 1}))
-		if !errors.Is(err, errRecordKeyWithoutHolder) {
-			t.Fatalf("%s: err = %v, want errRecordKeyWithoutHolder", name, err)
+		if !errors.Is(err, errRecordKeyWithoutMember) {
+			t.Fatalf("%s: err = %v, want errRecordKeyWithoutMember", name, err)
 		}
 	}
 	records, err := cm.ListRecords(ctx, "entry", "")
@@ -109,11 +110,56 @@ func TestARecordWithNoKeyPartNamedHolderIsRefusedAndNothingIsWritten(t *testing.
 	}
 }
 
+func TestAKeyWithAHolderPartAndNoMemberPartIsRefusedAndNothingIsWritten(t *testing.T) {
+	cm := registerCatalog(t, sqliteDB(t))
+	ctx := context.Background()
+	for name, key := range map[string]map[string]string{
+		"holder only":              {"holder": "h-2"},
+		"holder and week":          {"holder": "h-2", "week": "w5"},
+		"holder with empty member": {"holder": "h-2", "member": ""},
+	} {
+		err := writerOver(cm).Write(ctx, landed("entry", key, map[string]any{"score": 1}))
+		if !errors.Is(err, errRecordKeyHolderAnswered) {
+			t.Fatalf("%s: err = %v, want errRecordKeyHolderAnswered", name, err)
+		}
+	}
+	records, err := cm.ListRecords(ctx, "entry", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 0 {
+		t.Fatalf("records = %+v, want none after refused writes", records)
+	}
+}
+
+func TestAHolderPartBesideAMemberPartNeverBecomesTheHolder(t *testing.T) {
+	cm := registerCatalog(t, sqliteDB(t))
+	ctx := context.Background()
+	key := map[string]string{"member": "h-1", "holder": "h-2"}
+	if err := writerOver(cm).Write(ctx, landed("entry", key, map[string]any{"score": 1})); err != nil {
+		t.Fatal(err)
+	}
+	other, err := cm.ListRecordsOfHolder(ctx, "entry", "h-2", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(other) != 0 {
+		t.Fatalf("records of h-2 = %+v, want none: a part named holder is only scope", other)
+	}
+	own, err := cm.ListRecordsOfHolder(ctx, "entry", "h-1", "holder=h-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(own) != 1 {
+		t.Fatalf("records of h-1 under holder=h-2 = %d, want 1", len(own))
+	}
+}
+
 func TestTheDocKeepsEveryFieldIncludingFileIds(t *testing.T) {
 	cm := registerCatalog(t, sqliteDB(t))
 	ctx := context.Background()
 	fields := map[string]any{"photos": []string{"f-1", "f-2"}, "score": 3}
-	if err := writerOver(cm).Write(ctx, landed("entry", map[string]string{"holder": "h-1", "week": "w5"}, fields)); err != nil {
+	if err := writerOver(cm).Write(ctx, landed("entry", map[string]string{"member": "h-1", "week": "w5"}, fields)); err != nil {
 		t.Fatal(err)
 	}
 	records, err := cm.ListRecordsOfHolder(ctx, "entry", "h-1", "week=w5")
