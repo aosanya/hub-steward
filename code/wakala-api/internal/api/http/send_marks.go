@@ -38,6 +38,7 @@ type workMark struct {
 	PictureID  string `json:"evidence_file_id,omitempty"`
 	MarkedBy   string `json:"marked_by"`
 	MarkedAt   string `json:"marked_at"`
+	ChangedAt  string `json:"changed_at,omitempty"`
 	Sequence   int    `json:"sequence"`
 }
 
@@ -84,7 +85,7 @@ type markBook struct {
 }
 
 func isMarkSubject(subject string) bool {
-	return subject == markLatestSubject || subject == markHistorySubject
+	return subject == markLatestSubject || subject == markHistorySubject || subject == markingDoneSubject
 }
 
 func (b markBook) scopeOf(workID, questionID string) string {
@@ -211,6 +212,10 @@ func (b markBook) markAll(ctx context.Context, memberID, workID, markedBy string
 	}
 	unlock := lockWork(memberID, workID)
 	defer unlock()
+	done, err := b.isDone(ctx, memberID, workID)
+	if err != nil {
+		return nil, err
+	}
 	at := time.Now().UTC().Format(time.RFC3339Nano)
 	stored := map[string]workMark{}
 	for _, g := range given.Marks {
@@ -218,13 +223,20 @@ func (b markBook) markAll(ctx context.Context, memberID, workID, markedBy string
 		if err != nil {
 			return nil, err
 		}
-		m := workMark{FormID: b.formID, WorkID: workID, QuestionID: g.QuestionID, Right: g.Right, Comment: g.Comment, PictureID: g.PictureID, MarkedBy: markedBy, MarkedAt: at, Sequence: earlier.Sequence + 1}
+		m := workMark{FormID: b.formID, WorkID: workID, QuestionID: g.QuestionID, Right: g.Right, Comment: g.Comment, PictureID: g.PictureID, MarkedBy: markedBy, MarkedAt: at, ChangedAt: earlier.ChangedAt, Sequence: earlier.Sequence + 1}
+		if done && differsFrom(earlier, m) {
+			m.ChangedAt = at
+		}
 		if err := b.put(ctx, memberID, m); err != nil {
 			return nil, err
 		}
 		stored[g.QuestionID] = m
 	}
 	return b.inCriterionOrder(stored), nil
+}
+
+func differsFrom(earlier, m workMark) bool {
+	return earlier.Right != m.Right || earlier.Comment != m.Comment || earlier.PictureID != m.PictureID
 }
 
 func typedAnswerOf(a formsmodels.Answer) string {

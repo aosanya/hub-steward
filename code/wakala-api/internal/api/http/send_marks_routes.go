@@ -36,6 +36,7 @@ func (d *Deps) registerSendMarkRoutes(mux *http.ServeMux, reg agencies.Registry,
 	mux.HandleFunc("GET "+marksPathPrefix+"/to-mark", auth.require(d.markingHandler(reg, listWaitingWork)))
 	mux.HandleFunc("GET "+marksPathPrefix+"/{send_id}/to-mark", auth.require(d.markingHandler(reg, readWorkToMark)))
 	mux.HandleFunc("PUT "+marksPathPrefix+"/{send_id}/marks", auth.require(d.markingHandler(reg, putMarks)))
+	mux.HandleFunc("POST "+marksPathPrefix+"/{send_id}/marking-done", auth.require(d.markingHandler(reg, putMarkingDone)))
 }
 
 func (d *Deps) markingHandler(reg agencies.Registry, serve func(http.ResponseWriter, *http.Request, markingDesk)) http.HandlerFunc {
@@ -78,7 +79,9 @@ func writeMarkingErr(w http.ResponseWriter, err error) {
 		writeErr(w, http.StatusForbidden, err.Error())
 	case errors.Is(err, errWorkUnknown), errors.Is(err, errMarkPicture):
 		writeErr(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, errMarkInvalid), errors.Is(err, errNoCriteria), errors.Is(err, errMemberUnnamed):
+	case errors.Is(err, errMarkingDone):
+		writeErr(w, http.StatusConflict, err.Error())
+	case errors.Is(err, errMarkInvalid), errors.Is(err, errNoCriteria), errors.Is(err, errMemberUnnamed), errors.Is(err, errMarkingNotAll):
 		writeErr(w, http.StatusBadRequest, err.Error())
 	default:
 		writeInstanceErr(w, err)
