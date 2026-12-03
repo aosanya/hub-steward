@@ -46,6 +46,9 @@ func (m surveysAnnounced) announce(ctx context.Context, formID string) {
 		return
 	}
 	for _, t := range targets {
+		if t.ChapterID == "" {
+			continue
+		}
 		m.tellGroup(ctx, formID, t.ChapterID)
 	}
 }

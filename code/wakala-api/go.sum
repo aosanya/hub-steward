@@ -45,6 +45,8 @@ github.com/aosanya/mwanachama-backend-files v0.1.0 h1:XEfmgct9JJkDQwkn7Y17/TQRId
 github.com/aosanya/mwanachama-backend-files v0.1.0/go.mod h1:p/Yj/cKO21A23jhLfArUzjIAv6Fm3pjkbFmFzDnBIYQ=
 github.com/aosanya/mwanachama-backend-forms v0.2.0 h1:zSTxH0jNernadFYuXvxstHxR3ZuAqVorW1b3si4svUQ=
 github.com/aosanya/mwanachama-backend-forms v0.2.0/go.mod h1:mHMWcZ2thv7uQpw/pU5zoD54PU/muPBb0jLdQP9ZKxo=
+github.com/aosanya/mwanachama-backend-forms v0.2.1 h1:xeMy0UAPbDBBlf81U/wGgsreAm/RyMf+8fXWTCkO93k=
+github.com/aosanya/mwanachama-backend-forms v0.2.1/go.mod h1:mHMWcZ2thv7uQpw/pU5zoD54PU/muPBb0jLdQP9ZKxo=
 github.com/aosanya/mwanachama-backend-git v0.4.0 h1:zVe8mZwZLf5ecMegWknikCMrtqtdqs9FYe7MQ0PfebY=
 github.com/aosanya/mwanachama-backend-git v0.4.0/go.mod h1:rM0EQRm2kX9k/GFAT9Mh4SGOZv956JlFAA4xSMkdUVU=
 github.com/aosanya/mwanachama-backend-insights v0.1.0 h1:LQhjCibEqY+gcqcwz65wZuGrhqAeHsoEPAUXqWX9k88=
