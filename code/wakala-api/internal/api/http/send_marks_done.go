@@ -54,7 +54,7 @@ func (b markBook) isDone(ctx context.Context, memberID, workID string) (bool, er
 	return done, err
 }
 
-func (b markBook) finishMarking(ctx context.Context, memberID, workID, doneBy string) (markingDoneNote, error) {
+func (b markBook) finishMarking(ctx context.Context, memberID, workID, doneBy string, count func(map[string]workMark) error) (markingDoneNote, error) {
 	unlock := lockWork(memberID, workID)
 	defer unlock()
 	if _, done, err := b.doneNote(ctx, memberID, workID); err != nil || done {
@@ -69,6 +69,9 @@ func (b markBook) finishMarking(ctx context.Context, memberID, workID, doneBy st
 	}
 	if len(held) < len(b.criteria) {
 		return markingDoneNote{}, errMarkingNotAll
+	}
+	if err := count(held); err != nil {
+		return markingDoneNote{}, err
 	}
 	note := markingDoneNote{FormID: b.formID, WorkID: workID, DoneBy: doneBy, DoneAt: time.Now().UTC().Format(time.RFC3339Nano)}
 	doc, err := json.Marshal(note)
@@ -92,7 +95,8 @@ func putMarkingDone(w http.ResponseWriter, r *http.Request, k markingDesk) {
 		writeMarkingErr(w, err)
 		return
 	}
-	note, err := k.book.finishMarking(ctx, send.Submission.MemberID, send.Submission.ID, k.caller)
+	count := func(marks map[string]workMark) error { return k.countIntoRounds(ctx, send, marks) }
+	note, err := k.book.finishMarking(ctx, send.Submission.MemberID, send.Submission.ID, k.caller, count)
 	if err != nil {
 		writeMarkingErr(w, err)
 		return

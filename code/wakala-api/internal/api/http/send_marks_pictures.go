@@ -3,22 +3,15 @@ package http
 import (
 	"context"
 	"errors"
-	"hash/fnv"
-	"sync"
 
 	"wakalaserver/internal/photostore"
+	"wakalaserver/internal/striped"
 )
 
-const markLockStripes = 64
-
-var markLocks [markLockStripes]sync.Mutex
+var markLocks striped.Locks
 
 func lockWork(memberID, workID string) func() {
-	hash := fnv.New32a()
-	_, _ = hash.Write([]byte(memberID + "/" + workID))
-	held := &markLocks[hash.Sum32()%markLockStripes]
-	held.Lock()
-	return held.Unlock
+	return markLocks.Lock(memberID + "/" + workID)
 }
 
 func (given marksGiven) pictureIDs() []string {

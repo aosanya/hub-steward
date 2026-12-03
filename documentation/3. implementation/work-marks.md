@@ -27,7 +27,7 @@ Mounted beside the existing forms routes, under `/instances/{id}/forms/forms/{fo
 | --- | --- |
 | GET `/sends/to-mark` | `{items:[{work_id, member_id, member_name, sent_at, criteria_marked, criteria_total}]}` waiting work, oldest first, only for members the caller mentors |
 | GET `/sends/{send_id}/to-mark?member_id=` | `{work_id, member_id, member_name, sent_at, criteria:[{question_id, prompt, typed_answer, working_file_ids, mark?}]}`, one row per criterion |
-| PUT `/sends/{send_id}/marks?member_id=` | body `{marks:[{question_id, right, comment, evidence_file_id?}]}`, one per criterion; `evidence_file_id` is the id of a picture the marker made through `POST /instances/{id}/pictures` (a drawing is a picture, D-99), a file the marker did not create answers 404; answer `{marks:[...]}` |
+| PUT `/sends/{send_id}/marks?member_id=` | body `{marks:[{question_id, right, comment, evidence_file_id?, concept_ids?}]}`, one per criterion; `evidence_file_id` is the id of a picture the marker made through `POST /instances/{id}/pictures` (a drawing is a picture, D-99), a file the marker did not create answers 404; answer `{marks:[...]}` |
 
 `member_id` names the member who sent the work, as the waiting list already returns it, so the work is read by id with the forms manager's `GetSend` instead of listing every send of the form. A missing `member_id` answers 400, a member who sent no such work answers 404.
 | GET `/sends/{send_id}` (existing) | now also returns `marks` for the member who sent it |
@@ -45,6 +45,7 @@ Mounted beside the existing forms routes, under `/instances/{id}/forms/forms/{fo
 - `GET .../sends/{send_id}/marks?member_id=` reads the marks with `marking_done`. The mentor always gets them. The member and the responsible adult (accepted guardian delegation, `internal/guardianship`) get an empty list until done-marking and the marks after it. Anyone else is answered as for unknown work.
 - The send the member reads carries no marks until done-marking.
 - A mark changed after done-marking is still accepted and carries `changed_at`, the time of that change; a mark put again unchanged keeps the `changed_at` it had. Every version stays kept in `mark_history`.
+- Marking done also counts the work into the member's rounds per concept before the note is written, as [a standing per concept](../2.%20design/technical-spec/standings.md) describes (HUB32); a failed count leaves marking not done.
 
 ## Assumptions to confirm
 
