@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"image"
-	"image/color"
 	"image/jpeg"
 	"image/png"
 	"math/rand"
@@ -59,11 +58,6 @@ func decodeSize(t *testing.T, data []byte) (string, image.Image) {
 		t.Fatalf("result is not an image: %v", err)
 	}
 	return format, img
-}
-
-func isNearWhite(c color.Color) bool {
-	r, g, b, _ := c.RGBA()
-	return r>>8 > 235 && g>>8 > 235 && b>>8 > 235
 }
 
 func timeAndPlacePayload() []byte {

@@ -80,15 +80,21 @@ func TestAShrunkJpegKeepsItsExifSegment(t *testing.T) {
 	}
 }
 
-func TestATransparentPictureIsFlattenedOnWhite(t *testing.T) {
-	data := encodePNG(t, noisyImage(300, 300, 0))
-	got, err := Shrink(data, 2*1024)
+func TestATransparentPngOverTheLimitStaysAPngAndKeepsItsTransparency(t *testing.T) {
+	data := encodePNG(t, noisyImage(1500, 1500, 200))
+	if len(data) <= MaxBytes {
+		t.Fatalf("fixture is %d bytes, want over %d", len(data), MaxBytes)
+	}
+	got, err := Shrink(data, MaxBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, img := decodeSize(t, got)
-	if c := img.At(img.Bounds().Dx()/2, img.Bounds().Dy()/2); !isNearWhite(c) {
-		t.Fatalf("a transparent pixel became %v, want white", c)
+	format, img := decodeSize(t, got)
+	if format != "png" || len(got) > MaxBytes {
+		t.Fatalf("format %q, %d bytes, want a png within %d", format, len(got), MaxBytes)
+	}
+	if _, _, _, a := img.At(img.Bounds().Dx()/2, img.Bounds().Dy()/2).RGBA(); a == 0xffff {
+		t.Fatal("the centre pixel lost its transparency")
 	}
 }
 
