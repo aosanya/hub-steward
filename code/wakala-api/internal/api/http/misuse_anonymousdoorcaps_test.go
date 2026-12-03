@@ -8,6 +8,8 @@ import (
 
 	catalog "github.com/aosanya/mwanachama-backend-catalog"
 	"github.com/aosanya/mwanachama-backend-shared/spec"
+
+	"wakalaserver/internal/memberpin"
 )
 
 type anonymousDoorCase struct {
@@ -25,6 +27,7 @@ func anonymousDoorCases(instance string) []anonymousDoorCase {
 		{"report page view", "/reports/page-views", anonymousJSONBodyBytes},
 		{"magic link request", "/auth/magic-link", anonymousJSONBodyBytes},
 		{"operator sign-in", "/auth/signin", anonymousJSONBodyBytes},
+		{"member PIN sign-in", "/auth/member-signin", anonymousJSONBodyBytes},
 		{"session refresh", "/auth/refresh", anonymousJSONBodyBytes},
 	}
 }
@@ -50,6 +53,11 @@ func anonymousWalkWithReports(t *testing.T) stepRunWalk {
 		t.Fatalf("NewCatalogManager: %v", err)
 	}
 	w.deps.Reports = cm
+	pins, err := memberpin.NewStore(w.db)
+	if err != nil {
+		t.Fatalf("memberpin.NewStore: %v", err)
+	}
+	w.deps.MemberPins = pins
 	w.handler = NewRouter(w.deps)
 	return w
 }

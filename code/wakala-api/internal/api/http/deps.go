@@ -19,6 +19,7 @@ import (
 	"wakalaserver/internal/authz"
 	"wakalaserver/internal/formsettings"
 	"wakalaserver/internal/languages"
+	"wakalaserver/internal/memberpin"
 	"wakalaserver/internal/notifyrules"
 	"wakalaserver/internal/session"
 	"wakalaserver/internal/shopauth"
@@ -71,6 +72,8 @@ type Deps struct {
 
 	Languages     *languages.Store
 	FormsSettings *formsettings.Store
+
+	MemberPins *memberpin.Store
 
 	// Insights is mwanachama-backend-insights' single fixed-instance
 	// manager, mounted here because api-gateway's own /mcp is

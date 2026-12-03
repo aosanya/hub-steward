@@ -25,7 +25,7 @@ func originOf(rawURL string) string {
 const signInPath = "/auth/signin"
 
 func actsWithASession(r *http.Request) bool {
-	return r.Header.Get("Cookie") != "" || r.URL.Path == signInPath
+	return r.Header.Get("Cookie") != "" || r.URL.Path == signInPath || r.URL.Path == memberPinSignInPath
 }
 
 func refuseForeignOrigin(allowed []string, publicBaseURL string, next http.Handler) http.Handler {
