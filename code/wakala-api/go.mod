@@ -9,12 +9,13 @@ require (
 	github.com/aosanya/mwanachama-backend-assetmanager v0.1.0
 	github.com/aosanya/mwanachama-backend-audit v0.1.0
 	github.com/aosanya/mwanachama-backend-auth v0.1.0
-	github.com/aosanya/mwanachama-backend-catalog v0.1.0
+	github.com/aosanya/mwanachama-backend-catalog v0.2.0
 	github.com/aosanya/mwanachama-backend-comm v0.1.1
 	github.com/aosanya/mwanachama-backend-council v0.1.0
 	github.com/aosanya/mwanachama-backend-custody v0.1.0
 	github.com/aosanya/mwanachama-backend-digitaltwin v0.1.0
 	github.com/aosanya/mwanachama-backend-engage v0.1.0
+	github.com/aosanya/mwanachama-backend-files v0.1.0
 	github.com/aosanya/mwanachama-backend-forms v0.1.0
 	github.com/aosanya/mwanachama-backend-git v0.4.0
 	github.com/aosanya/mwanachama-backend-insights v0.1.0
