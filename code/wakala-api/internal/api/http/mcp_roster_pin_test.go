@@ -34,12 +34,12 @@ var rosterConfigurations = []optionalMounts{
 }
 
 var pinnedRosterCounts = map[string]int{
-	"no-mounts":          850,
-	"catalog":            919,
-	"reports":            918,
-	"ai":                 884,
-	"catalog-reports":    987,
-	"catalog-reports-ai": 1021,
+	"no-mounts":          853,
+	"catalog":            922,
+	"reports":            921,
+	"ai":                 887,
+	"catalog-reports":    990,
+	"catalog-reports-ai": 1024,
 }
 
 func rosterCatalogManager(t *testing.T, name string) catalog.CatalogManager {
