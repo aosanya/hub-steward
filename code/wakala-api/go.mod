@@ -15,6 +15,7 @@ require (
 	github.com/aosanya/mwanachama-backend-custody v0.1.0
 	github.com/aosanya/mwanachama-backend-digitaltwin v0.1.0
 	github.com/aosanya/mwanachama-backend-engage v0.1.0
+	github.com/aosanya/mwanachama-backend-files v0.1.0
 	github.com/aosanya/mwanachama-backend-forms v0.1.0
 	github.com/aosanya/mwanachama-backend-git v0.4.0
 	github.com/aosanya/mwanachama-backend-insights v0.1.0

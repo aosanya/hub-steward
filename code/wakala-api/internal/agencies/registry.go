@@ -25,6 +25,7 @@ import (
 	mwanachamacustody "github.com/aosanya/mwanachama-backend-custody"
 	mwanachamadigitaltwin "github.com/aosanya/mwanachama-backend-digitaltwin"
 	mwanachamaengage "github.com/aosanya/mwanachama-backend-engage"
+	mwanachamafiles "github.com/aosanya/mwanachama-backend-files"
 	mwanachamaforms "github.com/aosanya/mwanachama-backend-forms"
 	mwanachamagit "github.com/aosanya/mwanachama-backend-git"
 	mwanachamamarket "github.com/aosanya/mwanachama-backend-market"
@@ -73,6 +74,7 @@ type Registry interface {
 	TestCopy(ctx context.Context, id string) (TestCopy, error)
 	Approvals(ctx context.Context, id string) (*approvals.Store, error)
 	AssetManager(ctx context.Context, id string) (mwanachamaassetmanager.AssetManager, error)
+	FileManager(ctx context.Context, id string) (mwanachamafiles.FileManager, error)
 	ActorManager(ctx context.Context, id string) (mwanachamaactor.UserManager, error)
 
 	FormManager(ctx context.Context, id string) (mwanachamaforms.FormManager, error)
@@ -125,6 +127,7 @@ type registry struct {
 	markets         *authz.Cache[mwanachamamarket.MarketManager]
 	approvals       *authz.Cache[*approvals.Store]
 	assets          *authz.Cache[mwanachamaassetmanager.AssetManager]
+	fileManagers    *authz.Cache[mwanachamafiles.FileManager]
 	directories     *authz.Cache[mwanachamaactor.UserManager]
 	forms           *authz.Cache[mwanachamaforms.FormManager]
 	rooms           *authz.Cache[*mwanachamacomm.CommManager]
