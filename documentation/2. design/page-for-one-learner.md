@@ -1,72 +1,96 @@
 # A page set to one learner (HUB36)
 
-Status, 2026-12-02: findings and open questions only. Nothing is built, because
-every way to aim a form at one person needs either a change in the forms
-sibling or a decision the issue does not state.
+Status, 2026-12-03: built in the hub (`code/wakala-api`), on top of
+`mwanachama-backend-forms` v0.2.1. The app classes that call these routes are
+not part of this change.
 
-Issue: HUB36, board penpapertablet. The PenPaperTablet admin app needs
-`TargetApi.targets()` (the groups and learners a page can be set to) and
-`SetPageApi.set(targetId, page)`. A page is a form. HUB37 will define the seats
-that tell a learner from an adult; this page does not depend on it.
+Issue: HUB36, board penpapertablet. The admin app needs `TargetApi.targets()`
+(the groups and learners a page can be set to) and `SetPageApi.set(targetId,
+page)`. A page is a form. Names follow D-95: Group, Seat, Set, Task, Work.
 
-## What exists today
+## Owner answers
 
-Read from `mwanachama-backend-forms` v0.1.0, the version `code/wakala-api/go.mod`
-imports.
+| # | Answer |
+|---|---|
+| Q1 | A page for one learner is a person target beside the group target, not a group of one. Built in forms v0.2.1 (`person_id` on the target; a target names a group or a person, never both). |
+| Q5 | Who may set a page for one learner: the teacher of that learner's group, meaning the existing aim permission plus leading a group the learner is in. |
+| Q2, Q3, Q4, Q6, Q7, Q8 | Not asked; the recommendations stand: kinds `group` and `person` only; a person aim adds to a group aim; a person-aimed send stamps no group; `includes_descendants` does not apply to a person; the targets read is a hub route; one call creates, aims and publishes. |
 
-| Piece | Where | What it does |
-|---|---|---|
-| Target record | `forms.blueprint.json:97`, `models/target.go` | One row per aim: `form_id`, `chapter_id`, `includes_descendants`, `created_at`. `chapter_id` is a group id and required. There is no person field. |
-| Aim route | `forms.operations.json:472` `POST /forms/{form_id}/targets`, action `forms.target.create` | Calls `AddTarget` (`target_impl.go:13`). Body is the whole Target. |
-| Rules of `AddTarget` | `target_impl.go:13` | The form must be a draft, must not be public, and must not already hold a target with the same `chapter_id` (`ErrDuplicateTarget`). |
-| Several groups | `f34_several_targets_test.go` | The code accepts several targets on one form. The route text and `ErrFormHasTarget` still say "one group only"; the code no longer enforces it. |
-| Who a form reaches | `reach_impl.go:66`, `reach_impl.go:78`, `waiting_impl.go:67` | A person is reached when a group the person is in, as the host's group resolver reports it, appears as the `chapter_id` of a target or propagation row of that form. Standing forms use `standingGroup` instead. |
-| Answering as | `target_impl.go:85`, `target_impl.go:105` | A send is stamped with the group it came through, the person's group that the form was aimed at. |
-| Forms reaching a person | `forms.operations.json:111` `GET /forms/reaching_person?person_id=` | Calls `ListReachingPerson` (`reaching_person_impl.go`), which uses the same group rule. |
-| Hub mount | `code/wakala-api/internal/api/http/forms_routes.go:21-40` | The hub mounts the sibling's operator routes unchanged under `/forms` and `/instances/{instanceID}/forms`. The hub holds no target logic of its own. |
+## The two routes
 
-So a forms target is a group aim only. A person-level target does not exist:
-the person-to-form link always goes through group membership. A page for a
-whole group already works today with `POST /forms/{form_id}/targets` and the
-group id as `chapter_id`.
-
-## Why nothing is built
-
-1. A person aim needs a new field or record in the forms blueprint and a
-   change to `reachedThrough`; both are in the sibling, which this change may
-   not edit.
-2. The only hub-side route that needs no sibling change is "make a group of
-   one for the learner and aim at it". That settles the first open question
-   below in a way the issue does not state.
-
-## Open questions for the owner
-
-| # | Question | Options | Recommendation |
-|---|---|---|---|
-| Q1 | Is a page for one learner a group of one, or a person aim of its own? | (a) The hub or app creates a one-member group per learner and aims at it. (b) The forms sibling gains a person target (`person_id` beside `chapter_id`) and reach checks it. | (b). A group of one litters the group tree, shows up in group lists and dashboards, and must be kept in step when the learner leaves. (b) is one new optional field and one extra clause in `reachedThrough`. It needs a sibling change and tag first. |
-| Q2 | What kinds can a target be? | group, learner; or also adult, seat, or a whole instance | Two kinds only: `group` and `person`, named by `kind` on the answer. The learner-or-adult distinction belongs to HUB37 and is not decided here. |
-| Q3 | Does a person target replace the group aim for that learner, or add to it? | add; or one aim per form | Add. A form can hold several targets already (`f34`), and a learner in a targeted group who also has a personal aim must be reached once, not twice. |
-| Q4 | Can a learner be both in a targeted group and personally targeted, and which group stamps the send? | stamp the group; stamp none for a person aim | Stamp none for a person aim: the send records `answered_as` empty and the target id instead. |
-| Q5 | Who may aim a page at whom? | any holder of the aim permission; only a teacher of the learner's group; only the learner's own guardian excluded | The existing aim permission (`forms.target.create`) for groups. For a person aim, the same permission plus membership in a group the aimer leads that the learner belongs to. Needs HUB37 seats to be exact; until then, the existing permission alone. |
-| Q6 | Does `includes_descendants` apply to a person aim? | yes, no | No, it does not apply to a person. |
-| Q7 | Is `TargetApi.targets()` a hub route, or built in the app from groups and members? | new hub route; app calls `list_groups` and `list_group_members` | A hub route, so the app makes one call and the learner or adult split lands in one place once HUB37 exists. |
-| Q8 | Does `SetPageApi.set(targetId, page)` create the form and its target in one call, or aim an existing draft? | one call; two calls | One call that creates the draft, aims it and publishes, in a single hub route, with the form id returned. The app has no draft step. |
-
-## Proposed routes (after Q1 is answered as option b)
+Both live under `/instances/{instanceID}/forms`, are mounted with the other
+instance forms routes (`set_page_routes.go`) and answer 404, like any gated
+forms route, to a caller who lacks the aim permission.
 
 | Method and path | Body | Answer |
 |---|---|---|
-| `GET /penpapertablet/targets` | none | `[{"id": "...", "kind": "group" or "person", "name": "..."}]`, groups first, then learners |
-| `POST /forms/{form_id}/targets` (existing, sibling) | `{"kind": "person", "person_id": "..."}` or the current `{"chapter_id": "..."}` | the Target row, 201 |
-| `POST /penpapertablet/pages` | `{"target_id": "...", "page": {"title": "...", "questions": [...]}}` | `{"form_id": "...", "target": {...}}`, 201 |
+| `GET /instances/{id}/forms/set-targets` | none | `{"items": [{"id", "kind": "group" or "person", "name"}]}`, groups first (by name), then learners |
+| `POST /instances/{id}/forms/set-pages` | `{"kind", "target_id", "page": {"title", "questions": [{"prompt", "helper", "answer_type", "required"}]}}` | 201 `{"form_id"}` |
 
-If Q1 is answered as option a, the same two hub routes work with no sibling
-change: `target_id` is always a group id, and the learner's group of one is
-made by `POST /penpapertablet/targets/learners/{person_id}` on first use.
+The `/penpapertablet/...` paths of the first proposal were dropped: the hub is
+module-agnostic, and the forms module already owns the `/forms` prefix.
 
-## Sequence once decided
+### What the targets read lists
 
-1. Forms sibling: person target field, reach clause, tests, tag.
-2. Hub: bump the sibling tag, add the two routes, a test on the memory backend
-   that fails without the person clause.
-3. App: `TargetApi.targets()` and `SetPageApi.set` call the two routes.
+- Groups: every group of the instance that is not deleted. Any holder of the
+  aim permission may aim a page at any group, as the sibling route already
+  allows.
+- Learners: the members of the groups the caller leads, once each, without the
+  caller and without the leaders of that group. Nobody else is listed, so the
+  list is exactly what the set route will accept for `kind` `person`.
+
+### What the set route does
+
+1. Checks the aim permission (`forms.target.create`, permission code
+   `form.manage`). A resident holds it through the role of the group they have
+   assumed, as for every other role permission.
+2. Resolves the target. `group`: the group must exist. `person`: the caller
+   must lead a group the learner belongs to, must not be the learner, and the
+   learner must not lead that group. Anything else answers 404 as an unknown
+   target, so a refusal does not tell a stranger who exists.
+3. Creates the draft (title, audience `member`, collection `self`, closing in
+   ten years, the originating group being the group aimed at, or the first led
+   group the learner belongs to), adds the questions in order (default type
+   `free_text`, default `required` true), adds the target (`chapter_id` for a
+   group, `person_id` for a learner) and publishes through the same
+   announcing wrapper as the generic publish route.
+4. Any failure after the draft exists deletes the draft. A bad page (no title,
+   no questions, an empty prompt, an unknown kind) answers 400 and creates
+   nothing.
+
+## What the hub assumes
+
+- HUB37 seats (learner or adult) do not exist yet. Until they do, an adult is a
+  leader of the group and a learner is any other member. When HUB37 lands, the
+  split is made in one place, `learnersOf` in `set_page_targets.go`.
+- A person-aimed page is published as a one-time page, not a standing page,
+  although a page aimed at a group is standing (the app's current choice). In
+  forms v0.2.1 a standing form aimed at a person is reached
+  (`ListReachingPerson`) but cannot be answered: `sendingAs` in
+  `standing_impl.go` looks for a group through the standing audience and
+  refuses a person aim with "the caller is not in the audience of any group".
+  A non-standing person aim is answered through `aimedAt` and works. The
+  one-time page shows in the learner's work as a waiting page.
+- The publish announcement (`survey_announcements.go`) tells the members of
+  each targeted group. A person target is skipped; the learner is not sent a
+  notification yet, only finds the page in their work.
+- Only the aim permission is checked, not the permissions to create a form, add
+  questions and publish, because one call does all four and the owner asked for
+  the aim rule to govern it.
+
+## Left for the forms sibling
+
+`sendingAs` should return no group, without an error, when the form is aimed
+at the caller as a person. Then the hub can set `standing` for a person aim as
+for a group aim, and a person-aimed page can be answered again and again.
+
+## Tests
+
+`internal/api/http/set_page_test.go` and `set_page_world_test.go`, on the
+memory backend: the list order and the learners of led groups only; the 404
+for a caller without the aim permission; a group page created, aimed,
+published and found in a member's work; a one-learner page by the teacher, its
+person target, the learner finding and answering it and a sibling not finding
+it; the owner, a leader without the permission, a leader of another group and
+the learner refused with 404 and no draft left behind; bad pages leaving no
+draft.
