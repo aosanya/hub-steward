@@ -25,6 +25,13 @@ Merged in this order. A branch that an earlier one already carried merged as a n
 
 Pending: none. Every branch in the issue existed when this was joined.
 
+## Wired on top of the merges (TD-7920)
+
+- Export route `GET /instances/{instanceID}/holders/{holder_id}/export` mounted; picture routes were already in the router from `iss-310-picture-route`; the withdrawal route is in the router and `cmd/server` now sets `Deps.WithdrawalServices` with real adapters.
+- Importer settings: `export_minutes_between` and the four `file_expiry.*` keys, the last four as text.
+- Marks read route calls `guardianship.IsGuardian` beside the mentor check.
+- Forms answer-on-behalf: not guardian-gated and no guardian path exists, see `guardian-check.md`.
+
 ## Build
 
 `go.work` at the worktree root is not committed, excluded through `.git/info/exclude`. It uses `./code/wakala-api` and replaces catalog with `.catalog-iss305` (v0.3.0), files with `.files-iss305`, actor with `.actor-iss306` and forms with `.forms-iss307`, the sibling worktrees under `mwanachama/`. `go build ./...` and `go vet ./...` pass in `code/wakala-api`.

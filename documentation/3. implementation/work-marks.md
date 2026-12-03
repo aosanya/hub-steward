@@ -43,7 +43,7 @@ Mounted beside the existing forms routes, under `/instances/{id}/forms/forms/{fo
 - Evidence is stored as bounded JSON in the mark's document, at most 256 KB per criterion, because the hub has no files route to hold one file per criterion.
 - The mark is written with the catalog's `PutRecord` directly, not through a form's `lands_in`, because a mark is not a send of a form; the key already follows D-75 (holder alone, work and criterion in the scope).
 - Waiting work is a send with at least one criterion unmarked, oldest first; one call marks every criterion of the work.
-- A mentor means a group leader; the guardian read in D-73 has no concept in the hub yet and is not built.
+- A mentor means a group leader. The guardian read of D-73 is built in `send_marks_access.go`: `readWorkToMark` allows the caller when `mayMark` passes or when `guardianship.IsGuardian` says the caller is an accepted guardian of the member. Marking and the waiting list stay with the mentors.
 - A later mark by any mentor replaces the earlier one and keeps who marked it and when; the earlier mark stays in `mark_history`.
 - A member sees marks when reading the send, with no notification.
 - The setting `record.one_per_holder` must stay off in the forms catalog, as a holder has many records here.

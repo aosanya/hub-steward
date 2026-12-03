@@ -87,33 +87,6 @@ func writeMarkingErr(w http.ResponseWriter, err error) {
 	}
 }
 
-func (k markingDesk) mayMark(ctx context.Context, memberID string) error {
-	if k.caller == memberID {
-		return errMarkOwnWork
-	}
-	return k.mentors(ctx, memberID)
-}
-
-func (k markingDesk) mentors(ctx context.Context, memberID string) error {
-	seats, err := k.directory.ListGroupsForActor(ctx, memberID)
-	if err != nil {
-		return err
-	}
-	for _, seat := range seats {
-		if seat.Deleted {
-			continue
-		}
-		leads, err := k.directory.IsGroupLeader(ctx, seat.GroupID, k.caller)
-		if err != nil {
-			return err
-		}
-		if leads {
-			return nil
-		}
-	}
-	return errMarkRefused
-}
-
 func (k markingDesk) workOf(ctx context.Context, workID string) (formsmodels.Submission, error) {
 	sent, err := k.forms.ListSubmissions(ctx, k.book.formID, "", "", "")
 	if err != nil {
@@ -163,7 +136,7 @@ func readWorkToMark(w http.ResponseWriter, r *http.Request, k markingDesk) {
 	ctx := r.Context()
 	work, err := k.workOf(ctx, r.PathValue("send_id"))
 	if err == nil {
-		err = k.mayMark(ctx, work.MemberID)
+		err = k.mayRead(ctx, work.MemberID)
 	}
 	if err != nil {
 		writeMarkingErr(w, err)

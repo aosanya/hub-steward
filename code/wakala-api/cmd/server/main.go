@@ -431,6 +431,7 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 		Workspace:     workspaceManager.manager,
 		Layouts:       workspaceManager.layouts,
 	}
+	deps.WithdrawalServices = apihttp.NewWithdrawalServices(acctRouter, memberPins)
 	if reviews != nil {
 		deps.Reviews = reviews
 	}

@@ -28,6 +28,7 @@ accounting_tender_read
 accounting_tender_update
 accounting_upward_report_list
 accounting_upward_report_send
+actor_accept_delegation
 actor_accept_invitation
 actor_approve_join_request
 actor_assign_group
@@ -49,6 +50,7 @@ actor_edit_group
 actor_edit_group_type
 actor_end_role_on_departure
 actor_end_role_on_eviction
+actor_erase_actor
 actor_find_group_by_code
 actor_get_actor
 actor_get_actor_by_phone
@@ -80,6 +82,7 @@ actor_list_actors
 actor_list_actors_for_group
 actor_list_attribute_properties
 actor_list_delegations
+actor_list_delegations_of_kind
 actor_list_discoverable_groups
 actor_list_group_children
 actor_list_group_invitations
@@ -431,8 +434,13 @@ forms_catalog_raised_item_raise
 forms_catalog_raised_item_reassign
 forms_catalog_raised_item_remove
 forms_catalog_raised_item_ungroup
+forms_catalog_record_add
 forms_catalog_record_count
+forms_catalog_record_erase_holder
+forms_catalog_record_find
 forms_catalog_record_list
+forms_catalog_record_list_of_holder
+forms_catalog_record_trim_holder
 forms_catalog_removal_list_mine
 forms_catalog_reply_list
 forms_catalog_reply_list_mine

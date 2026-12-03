@@ -15,6 +15,8 @@
 
 Wiring: `CatalogRecords` asks the catalog's `ListRecordsOfHolder` once per subject named in `Subjects`, because the catalog lists by subject (the across-kinds list, P8 of the design page, is not built). `FilePhotos` reads the current version through the files backend's `GetFile`, `ListVersions` and a byte store.
 
-Not done: the route is not mounted in `internal/api/http`, the settings keys are not read from the agency settings importer (TD-7888), and the interval check is in memory, so it resets on restart and is per process. It is the place to swap for a read of the audit log.
+Mounted (ISS-313, TD-7920) by `internal/api/http/holder_export_routes.go` as `GET /instances/{instanceID}/holders/{holder_id}/export` behind the sign-in. Per instance it builds the handler once and keeps it while the wiring is unchanged: the work and mark subjects and the photo paths come from the four `file_expiry.*` settings through `agencies.HolderWiringOf`, the interval from `export_minutes_between` (60 when not set), the delegations from the actor manager, the records from the forms-records catalog mount, the photos through a files `Reader` with a throwaway key and a staff standing, and the audit from `Deps.Audit`. An agency without the four settings answers 503 `the export is not set up for this agency`, before the guardian check. The size cap is the constant 200 MiB (`largestExportPhotosBytes`), because no setting for it is in the importer's list.
+
+Not done: the interval check is in memory, so it resets on restart and is per process, and a change of the wiring settings starts the interval again. It is the place to swap for a read of the audit log.
 
 go.mod needs catalog v0.2.0 and files v0.1.0, both local tags; the hub builds only with a go.work pointing at the sibling worktrees.

@@ -21,6 +21,13 @@ An agency file carries a `settings` block: key and value pairs the importer writ
 | `days_kept_after_marking` | Days a photo is kept after its work is marked (D-77) | none, the owner has not set it |
 | `days_kept_after_sending_unmarked` | Days a photo is kept after it was sent when it is never marked, longer than the first (D-80) | none |
 | `warning_days` | Days before a photo is deleted that its guardian is warned (D-81) | none |
+| `export_minutes_between` | Minutes between two exports of one holder's records (whole number) | none, the export uses 60 |
+| `file_expiry.work_form` | Id of the work form (text) | none |
+| `file_expiry.sent_path` | Document path of the time the work was sent (text) | none |
+| `file_expiry.mark_form` | Id of the mark form (text) | none |
+| `file_expiry.marked_path` | Document path of the time the work was marked (text) | none |
+
+The last four are text, not numbers: a value that is not a non-empty JSON string is refused, and the two paths must also match the document path pattern.
 
 The numbers in the example are an illustration, not the owner's values.
 

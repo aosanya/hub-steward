@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/aosanya/mwanachama-backend-shared/spec"
+
 	"wakalaserver/internal/agencies"
 )
 
@@ -28,6 +30,30 @@ func wholeNumberOf(raw json.RawMessage) (string, bool) {
 	return strconv.Itoa(n), true
 }
 
+func textOf(raw json.RawMessage) (string, bool) {
+	var text string
+	if err := json.Unmarshal(raw, &text); err != nil || strings.TrimSpace(text) == "" {
+		return "", false
+	}
+	return text, true
+}
+
+func docPathOf(raw json.RawMessage) (string, bool) {
+	text, ok := textOf(raw)
+	return text, ok && spec.DocPathPattern.MatchString(text)
+}
+
+func (in importRequest) valueOf(limit agencies.AgencyLimit) (string, bool) {
+	raw := in.Settings[limit.Key]
+	switch limit.Kind {
+	case agencies.Text:
+		return textOf(raw)
+	case agencies.DocPath:
+		return docPathOf(raw)
+	}
+	return wholeNumberOf(raw)
+}
+
 func (in importRequest) checkSettings() error {
 	keys := make([]string, 0, len(in.Settings))
 	for key := range in.Settings {
@@ -35,14 +61,25 @@ func (in importRequest) checkSettings() error {
 	}
 	slices.Sort(keys)
 	for _, key := range keys {
-		if _, known := limitOf(key); !known {
+		limit, known := limitOf(key)
+		if !known {
 			return fmt.Errorf("settings: %q is not a setting an agency file can carry; the keys are %s", key, strings.Join(agencies.AgencyLimitKeys(), ", "))
 		}
-		if _, ok := wholeNumberOf(in.Settings[key]); !ok {
-			return fmt.Errorf("settings: %q must be a whole number of at least 1, got %s", key, in.Settings[key])
+		if _, ok := in.valueOf(limit); !ok {
+			return fmt.Errorf("settings: %q must be %s, got %s", key, expectedValue(limit.Kind), in.Settings[key])
 		}
 	}
 	return nil
+}
+
+func expectedValue(kind agencies.SettingKind) string {
+	switch kind {
+	case agencies.Text:
+		return "a non-empty text"
+	case agencies.DocPath:
+		return "a document path written as text"
+	}
+	return "a whole number of at least 1"
 }
 
 func (in importRequest) settingValues() map[string]string {
@@ -51,8 +88,8 @@ func (in importRequest) settingValues() map[string]string {
 	}
 	values := map[string]string{}
 	for _, limit := range agencies.AgencyLimits {
-		if raw, given := in.Settings[limit.Key]; given {
-			values[limit.Key], _ = wholeNumberOf(raw)
+		if _, given := in.Settings[limit.Key]; given {
+			values[limit.Key], _ = in.valueOf(limit)
 		} else if limit.Default != "" {
 			values[limit.Key] = limit.Default
 		}

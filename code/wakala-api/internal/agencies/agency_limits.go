@@ -1,16 +1,26 @@
 package agencies
 
+type SettingKind int
+
+const (
+	WholeNumber SettingKind = iota
+	Text
+	DocPath
+)
+
 const (
 	AttemptWindowSizeSetting            = "attempt_window_size"
 	DaysKeptAfterMarkingSetting         = "days_kept_after_marking"
 	DaysKeptAfterSendingUnmarkedSetting = "days_kept_after_sending_unmarked"
 	WarningDaysSetting                  = "warning_days"
+	ExportMinutesBetweenSetting         = "export_minutes_between"
 	DefaultAttemptWindowSize            = "100"
 )
 
 type AgencyLimit struct {
 	Key     string
 	Default string
+	Kind    SettingKind
 }
 
 var AgencyLimits = []AgencyLimit{
@@ -18,6 +28,11 @@ var AgencyLimits = []AgencyLimit{
 	{Key: DaysKeptAfterMarkingSetting},
 	{Key: DaysKeptAfterSendingUnmarkedSetting},
 	{Key: WarningDaysSetting},
+	{Key: ExportMinutesBetweenSetting},
+	{Key: FileExpiryWorkFormSetting, Kind: Text},
+	{Key: FileExpirySentPathSetting, Kind: DocPath},
+	{Key: FileExpiryMarkFormSetting, Kind: Text},
+	{Key: FileExpiryMarkedPathSetting, Kind: DocPath},
 }
 
 func AgencyLimitKeys() []string {

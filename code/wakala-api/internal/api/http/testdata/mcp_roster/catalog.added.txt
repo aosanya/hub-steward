@@ -37,8 +37,13 @@ catalog_raised_item_raise
 catalog_raised_item_reassign
 catalog_raised_item_remove
 catalog_raised_item_ungroup
+catalog_record_add
 catalog_record_count
+catalog_record_erase_holder
+catalog_record_find
 catalog_record_list
+catalog_record_list_of_holder
+catalog_record_trim_holder
 catalog_removal_list_mine
 catalog_reply_list
 catalog_reply_list_mine

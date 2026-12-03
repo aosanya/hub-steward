@@ -32,7 +32,7 @@ Times in the documents must be written as `YYYY-MM-DDTHH:MM:SSZ`, the only form 
 
 ## Known gaps
 
-- The wiring settings are not in the importer's list of known keys, so an agency file cannot carry them yet.
+- The four wiring settings are in the importer's list of known keys (ISS-313), as text, the two paths checked as document paths.
 - A mark is assumed to share the work's holder and scope.
 - The record is cleared by reading it and putting it back whole; the catalog has no set-values call. A resend between the read and the put would be overwritten.
 - The step runs on every sweep, not once a day; every mark older than the limit is read again each time.
