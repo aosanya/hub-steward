@@ -21,6 +21,7 @@ import (
 	mwanachamacustody "github.com/aosanya/mwanachama-backend-custody"
 	mwanachamadigitaltwin "github.com/aosanya/mwanachama-backend-digitaltwin"
 	mwanachamaengage "github.com/aosanya/mwanachama-backend-engage"
+	mwanachamafiles "github.com/aosanya/mwanachama-backend-files"
 	mwanachamaforms "github.com/aosanya/mwanachama-backend-forms"
 	mwanachamagit "github.com/aosanya/mwanachama-backend-git"
 	mwanachamamarket "github.com/aosanya/mwanachama-backend-market"
@@ -295,6 +296,14 @@ func (r *Router) AssetManager(ctx context.Context, id string) (mwanachamaassetma
 		return nil, err
 	}
 	return reg.AssetManager(ctx, id)
+}
+
+func (r *Router) FileManager(ctx context.Context, id string) (mwanachamafiles.FileManager, error) {
+	reg, err := r.pick(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return reg.FileManager(ctx, id)
 }
 
 func (r *Router) ActorManager(ctx context.Context, id string) (mwanachamaactor.UserManager, error) {

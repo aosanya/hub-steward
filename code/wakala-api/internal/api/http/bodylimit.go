@@ -23,5 +23,8 @@ func bodyLimitFor(r *http.Request) int64 {
 	if strings.HasPrefix(r.URL.Path, gitRoutePrefix) {
 		return maxGitPushBody
 	}
+	if isPictureUpload(r) {
+		return maxPictureBody
+	}
 	return maxRequestBody
 }

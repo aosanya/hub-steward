@@ -25,6 +25,7 @@ func TestEveryRegistryCallFailsWithTheLookupErrorWhenTheAccountCannotBeResolved(
 		"GitManager":            func() error { _, err := router.GitManager(ctx, "i"); return err },
 		"SourceManager":         func() error { _, err := router.SourceManager(ctx, "i"); return err },
 		"AssetManager":          func() error { _, err := router.AssetManager(ctx, "i"); return err },
+		"FileManager":           func() error { _, err := router.FileManager(ctx, "i"); return err },
 		"ActorManager":          func() error { _, err := router.ActorManager(ctx, "i"); return err },
 		"FormManager":           func() error { _, err := router.FormManager(ctx, "i"); return err },
 		"IssuingFormManager":    func() error { _, err := router.IssuingFormManager(ctx, "i"); return err },
