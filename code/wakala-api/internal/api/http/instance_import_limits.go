@@ -25,7 +25,8 @@ func (in importRequest) entityCount() int {
 		len(in.RuleAttachments) +
 		len(in.Records) +
 		len(in.Risks) +
-		len(in.RiskPathways)
+		len(in.RiskPathways) +
+		in.catalogueEntryCount()
 }
 
 func checkImportSize(in importRequest) error {

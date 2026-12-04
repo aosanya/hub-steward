@@ -24,6 +24,7 @@ An agency file carries a `settings` block: key and value pairs the importer writ
 | `export_minutes_between` | Minutes between two exports of one holder's records (whole number) | none, the export uses 60 |
 | `default_passmark_percent` | Passmark percentage used until a mentor sets a group's own (D-114), a whole number from 1 to 100 | none |
 | `default_concept_totals` | Total number of questions per concept id used with it (D-114), an object such as `{"skill-1": 20}`, stored as JSON text | none |
+| `default_round_total` | Total number of questions used with the default percentage for a concept the list above does not name, a skill added later included; a whole number of at least 1 | none |
 | `file_expiry.work_form` | Id of the work form (text) | none |
 | `file_expiry.sent_path` | Document path of the time the work was sent (text) | none |
 | `file_expiry.mark_form` | Id of the mark form (text) | none |

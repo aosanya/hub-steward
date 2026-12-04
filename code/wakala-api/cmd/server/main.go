@@ -174,7 +174,7 @@ func buildDeps(logger *slog.Logger) *apihttp.Deps {
 	}
 
 	lifetime := invitationLifetime(logger)
-	permissionsManager := buildPermissions(logger)
+	permissionsManager := buildPermissions(logger, db)
 	scenariosAtOnce := agencies.ScenariosAtOnce(func(context.Context, string) (int, error) { return 0, nil })
 	atOnce := func(ctx context.Context, instanceID string) (int, error) { return scenariosAtOnce(ctx, instanceID) }
 	testSeat := &testRunSeat{logger: logger}

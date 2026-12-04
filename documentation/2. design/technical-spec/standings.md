@@ -11,7 +11,7 @@ Decisions D-70 to D-73, D-96, D-104, D-106 to D-110 and D-114 of the PenPaperTab
 | D-108 | Right answers add up across all work until the total is reached, then the share is compared | One open round per member, concept and group takes questions from every piece of work until it holds the total |
 | D-109 | Below the passmark the level stays and the count starts again; extra marks can still pass the failed round | A failed round is closed and kept; the next question opens a new round; an award on the failed round can turn it into a pass |
 | D-110 | A mentor sets the total and the percentage per group | One passmark record per group and concept, written and read only by a mentor of that group |
-| D-114 | Until a mentor sets a group's own, the agency's default passmark percentage applies to the total the agency lists for that concept (it supersedes D-113) | Two agency settings, `default_passmark_percent` and `default_concept_totals`, read when no eligible group has a passmark |
+| D-114 | Until a mentor sets a group's own, the agency's default passmark percentage applies to the total the agency lists for that concept (it supersedes D-113) | Agency settings read when no eligible group has a passmark: `default_passmark_percent`, with the total `default_concept_totals` lists for the concept, else `default_round_total` |
 
 ## Records
 
@@ -49,7 +49,7 @@ Counting happens inside the marking-done step, so nothing about a mark reaches a
 
 1. A question counts once for each concept its mark names, when the send holds an answer to it or the mark says right.
 2. The group is one where the member is seated and the person marking done holds a leading seat. The group the work was sent in comes first, then the member's seats in the order they were made. The first of these that has a passmark for the concept takes the questions.
-3. When no such group has a passmark for the concept, the first of these groups takes the questions under the agency defaults: `default_passmark_percent` against the total `default_concept_totals` lists for the concept. When the agency lacks either setting, or lists no total for the concept, nothing is counted, and that work is not counted later. A mentor's passmark wins from the moment it is set. The `GET` passmark route still answers only the mentor's own.
+3. When no such group has a passmark for the concept, the first of these groups takes the questions under the agency defaults: `default_passmark_percent` against the total `default_concept_totals` lists for the concept, or against `default_round_total` where it lists none. When the agency lacks the percentage, or has no total for the concept either way, nothing is counted, and that work is not counted later. A mentor's passmark wins from the moment it is set. The `GET` passmark route still answers only the mentor's own.
 4. Questions go into the open round one at a time, in the order of the form. When the round holds the total it closes, is compared with the passmark in force at that moment, and the next question opens a new round. A round keeps the total and percentage it closed under.
 5. A question already counted for the member and concept is skipped, so a step that failed halfway can be sent again.
 

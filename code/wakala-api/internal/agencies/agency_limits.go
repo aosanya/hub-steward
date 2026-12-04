@@ -43,6 +43,7 @@ var AgencyLimits = []AgencyLimit{
 	{Key: FileExpiryWorkNamePathSetting, Kind: DocPath},
 	{Key: standing.DefaultPercentSetting, Kind: Percent},
 	{Key: standing.DefaultTotalsSetting, Kind: ConceptTotals},
+	{Key: standing.DefaultRoundSetting},
 }
 
 func AgencyLimitKeys() []string {

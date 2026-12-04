@@ -227,6 +227,7 @@ type importRequest struct {
 	RiskPathways       []importRiskPathway        `json:"risk_pathways"`
 	Home               []models.DocumentHomeNode  `json:"home"`
 	Settings           map[string]json.RawMessage `json:"settings"`
+	Catalogues         []importCatalogue          `json:"catalogues"`
 }
 
 // importResult reports the new Instance plus a per-section count of what
@@ -630,6 +631,7 @@ func runImport(ctx context.Context, reg agencies.Registry, owner, name string, i
 	im := newImporter(mgr, draft.ID)
 	im.apply(ctx, in)
 	im.applySettings(ctx, reg, inst.ID, in)
+	im.applyCatalogues(ctx, reg, inst.ID, owner, in)
 	im.result.Instance = inst
 	im.result.DraftID = draft.ID
 	return im.result, nil

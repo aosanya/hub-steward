@@ -13,6 +13,7 @@ import (
 const (
 	DefaultPercentSetting = "default_passmark_percent"
 	DefaultTotalsSetting  = "default_concept_totals"
+	DefaultRoundSetting   = "default_round_total"
 	LargestPercent        = 100
 )
 
@@ -42,17 +43,9 @@ func (b Book) defaultPassmark(ctx context.Context, groupID, conceptID string) (P
 	if err != nil {
 		return Passmark{}, err
 	}
-	totalsText, err := b.setting(ctx, DefaultTotalsSetting)
+	total, err := b.defaultTotal(ctx, conceptID)
 	if err != nil {
 		return Passmark{}, err
-	}
-	totals, err := ParseConceptTotals([]byte(totalsText))
-	if err != nil {
-		return Passmark{}, err
-	}
-	total, listed := totals[conceptID]
-	if !listed {
-		return Passmark{}, ErrNoPassmark
 	}
 	percent, err := strconv.Atoi(percentText)
 	if err != nil {
@@ -60,4 +53,36 @@ func (b Book) defaultPassmark(ctx context.Context, groupID, conceptID string) (P
 	}
 	bar := Passmark{GroupID: groupID, ConceptID: conceptID, Total: total, Percent: percent}
 	return bar, bar.check()
+}
+
+func (b Book) defaultTotal(ctx context.Context, conceptID string) (int, error) {
+	total, listed, err := b.listedTotal(ctx, conceptID)
+	if err != nil || listed {
+		return total, err
+	}
+	text, err := b.setting(ctx, DefaultRoundSetting)
+	if err != nil {
+		return 0, err
+	}
+	total, err = strconv.Atoi(text)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %q is not a number of questions", ErrInvalid, text)
+	}
+	return total, nil
+}
+
+func (b Book) listedTotal(ctx context.Context, conceptID string) (int, bool, error) {
+	text, err := b.setting(ctx, DefaultTotalsSetting)
+	if errors.Is(err, ErrNoPassmark) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	totals, err := ParseConceptTotals([]byte(text))
+	if err != nil {
+		return 0, false, err
+	}
+	total, listed := totals[conceptID]
+	return total, listed, nil
 }

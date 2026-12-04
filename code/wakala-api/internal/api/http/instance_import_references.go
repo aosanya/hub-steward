@@ -39,7 +39,7 @@ type importRefusal struct{ error }
 func (r importRefusal) Unwrap() error { return r.error }
 
 func (in importRequest) check() error {
-	for _, check := range []func() error{in.checkRecordRoleFields, in.checkReferences, in.checkRolePermissions, in.checkMounts, in.checkHome, in.checkSettings} {
+	for _, check := range []func() error{in.checkRecordRoleFields, in.checkReferences, in.checkRolePermissions, in.checkMounts, in.checkHome, in.checkSettings, in.checkCatalogues} {
 		if err := check(); err != nil {
 			return importRefusal{err}
 		}

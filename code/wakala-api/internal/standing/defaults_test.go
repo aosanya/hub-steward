@@ -41,3 +41,30 @@ func TestCount_TheAgencyDefaultsCountUntilAMentorSetsTheGroupsOwn(t *testing.T) 
 		t.Fatalf("a mentor's setting wins: %+v", all[0])
 	}
 }
+
+func TestCount_AnUnlistedConceptTakesTheDefaultRound(t *testing.T) {
+	held := defaultsHeld()
+	held.settings["default_round_total"] = "3"
+	b := NewBook(held)
+	count(t, b, workOn("w-1", "skill-1", "skill-added"))
+	all, err := b.StandingsOf(t.Context(), "m-1")
+	if err != nil || len(all) != 2 {
+		t.Fatalf("a listed and an unlisted concept count: %+v %v", all, err)
+	}
+	totals := map[string]int{}
+	for _, s := range all {
+		totals[s.ConceptID] = s.Rounds[0].Total
+	}
+	if totals["skill-1"] != 2 || totals["skill-added"] != 3 {
+		t.Fatalf("totals are %v, want the listed 2 and the default 3", totals)
+	}
+}
+
+func TestCount_TheDefaultRoundNeedsNoList(t *testing.T) {
+	b := NewBook(&heldRecords{settings: map[string]string{"default_passmark_percent": "50", "default_round_total": "3"}})
+	count(t, b, workOn("w-1", "skill-added"))
+	all, err := b.StandingsOf(t.Context(), "m-1")
+	if err != nil || len(all) != 1 || all[0].Rounds[0].Total != 3 {
+		t.Fatalf("the default round alone counts: %+v %v", all, err)
+	}
+}
