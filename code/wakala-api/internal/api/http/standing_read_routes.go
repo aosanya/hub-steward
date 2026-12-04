@@ -76,9 +76,13 @@ func (k standingDesk) membersOf(ctx context.Context, groupID string) ([]standing
 	if err != nil {
 		return nil, err
 	}
+	invited, err := k.invited.in(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
 	members := []standingsOfMember{}
 	for _, seat := range seats {
-		if seat.Deleted {
+		if seat.Deleted || invited[seat.ActorID] {
 			continue
 		}
 		leads, err := k.directory.IsGroupLeader(ctx, groupID, seat.ActorID)

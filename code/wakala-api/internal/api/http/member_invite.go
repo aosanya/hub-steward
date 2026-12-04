@@ -91,17 +91,21 @@ func (m memberInvitations) handle(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m memberInvitations) admit(ctx context.Context, instanceID, userID string) error {
-	role, err := m.reg.AdmitResident(ctx, instanceID, userID)
+	return admitMember(ctx, m.reg, m.residents, instanceID, userID)
+}
+
+func admitMember(ctx context.Context, reg agencies.Registry, residents residentGrants, instanceID, userID string) error {
+	role, err := reg.AdmitResident(ctx, instanceID, userID)
 	if err != nil {
 		return err
 	}
-	if err := adoptCallerAsActor(ctx, m.reg, instanceID, userID); err != nil {
+	if err := adoptCallerAsActor(ctx, reg, instanceID, userID); err != nil {
 		return err
 	}
 	if role != agencies.RoleResident {
 		return nil
 	}
-	return m.residents.admit(ctx, instanceID, userID)
+	return residents.admit(ctx, instanceID, userID)
 }
 
 func registerMemberInviteRoutes(mux *http.ServeMux, auth callers, m memberInvitations) {

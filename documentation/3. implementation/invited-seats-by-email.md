@@ -18,6 +18,10 @@ All under `/instances/{instanceID}`.
 | `GET /groups/{groupID}/invited-seats` | none | 200 `{"seats": [{"id", "name", "state", "linked_seat_count"}]}` |
 | `POST /invited-seats/{invitationID}/accept` | none | 200 `{"id": actorID, "state": "active"}`; 404 not the invited person; 409 already answered or seat already held |
 
+## Not listed among the group's learners
+
+Accepting also registers the person in the group, so the group shows among their own groups. Whoever holds the invited seat kind in a group is left out of that group's standings and of the people a page can be set for. The actor module's group member list and its total still count them: that list is built in `mwanachama-backend-actor`. A person may hold the seat in several groups and is left out of each; leaving one group ends only that group's seat. Someone who holds no seat in a group is listed there as usual, whatever they hold elsewhere.
+
 ## Assumptions to confirm
 
 1. The invited seat is an existing role kind of the group's agency, named by the setting above; only the template import creates one.

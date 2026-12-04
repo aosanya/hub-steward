@@ -12,11 +12,12 @@ import (
 	catalog "github.com/aosanya/mwanachama-backend-catalog"
 
 	"wakalaserver/internal/accounts"
+	"wakalaserver/internal/agencies"
 	"wakalaserver/internal/seatinvites"
 )
 
-func (s invitedSeatRoutes) invitedKindName(ctx context.Context, instanceID string) (string, error) {
-	settings, err := s.reg.CatalogManager(ctx, instanceID, formsCatalogMount)
+func invitedSeatKindName(ctx context.Context, reg agencies.Registry, instanceID string) (string, error) {
+	settings, err := reg.CatalogManager(ctx, instanceID, formsCatalogMount)
 	if err != nil {
 		return "", err
 	}
@@ -27,8 +28,8 @@ func (s invitedSeatRoutes) invitedKindName(ctx context.Context, instanceID strin
 	return strings.TrimSpace(setting.Value), err
 }
 
-func (s invitedSeatRoutes) invitedKind(ctx context.Context, um mwanachamaactor.UserManager, instanceID string) (actormodels.RoleKind, bool, error) {
-	name, err := s.invitedKindName(ctx, instanceID)
+func invitedSeatKindOf(ctx context.Context, reg agencies.Registry, um mwanachamaactor.UserManager, instanceID string) (actormodels.RoleKind, bool, error) {
+	name, err := invitedSeatKindName(ctx, reg, instanceID)
 	if err != nil || name == "" {
 		return actormodels.RoleKind{}, false, err
 	}
@@ -54,7 +55,7 @@ func (s invitedSeatRoutes) add(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "seat invitations are not configured")
 		return
 	}
-	kind, found, err := s.invitedKind(ctx, um, instanceID)
+	kind, found, err := invitedSeatKindOf(ctx, s.reg, um, instanceID)
 	if err != nil {
 		writeInvitedSeatErr(w, err)
 		return

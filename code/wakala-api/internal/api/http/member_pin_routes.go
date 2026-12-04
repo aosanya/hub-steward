@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -27,14 +28,15 @@ type memberDoors struct {
 	store *memberpin.Store
 	guard *memberPinSignInGuard
 
-	settings *scopedsettings.Store
+	settings  *scopedsettings.Store
+	residents residentGrants
 }
 
 func registerMemberPinRoutes(mux *http.ServeMux, d *Deps, auth callers) {
 	if d.Registry == nil || d.MemberPins == nil {
 		return
 	}
-	doors := memberDoors{reg: d.Registry, store: d.MemberPins, guard: newMemberPinSignInGuard(), settings: d.ScopedSettings}
+	doors := memberDoors{reg: d.Registry, store: d.MemberPins, guard: newMemberPinSignInGuard(), settings: d.ScopedSettings, residents: d.residentGrants()}
 	mux.HandleFunc("POST "+memberrenPath, auth.require(doors.addMember))
 	mux.HandleFunc("PUT "+memberPinPath, auth.require(doors.replacePIN))
 	mux.HandleFunc("GET "+signInCodePath, auth.require(doors.listCodes))
@@ -104,16 +106,33 @@ func (c memberDoors) addMember(w http.ResponseWriter, r *http.Request) {
 		writeInternalErr(w, err)
 		return
 	}
-	if _, err := directory.AssignGroup(ctx, mwanachamaactor.ActorGroupAssignment{ActorID: member.ID, GroupID: groupID}); err != nil {
-		writeInternalErr(w, err)
-		return
-	}
-	code, err := c.store.Add(ctx, instanceID, member.ID, in.PIN)
+	code, err := c.enrol(ctx, directory, instanceID, groupID, member.ID, in.PIN)
 	if err != nil {
+		c.withdraw(context.WithoutCancel(ctx), directory, instanceID, member.ID)
 		writeInternalErr(w, err)
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"member_id": member.ID, "sign_in_code": code})
+}
+
+func (c memberDoors) enrol(ctx context.Context, directory mwanachamaactor.UserManager, instanceID, groupID, memberID, pin string) (string, error) {
+	if err := admitMember(ctx, c.reg, c.residents, instanceID, memberID); err != nil {
+		return "", err
+	}
+	if _, err := directory.AssignGroup(ctx, mwanachamaactor.ActorGroupAssignment{ActorID: memberID, GroupID: groupID}); err != nil {
+		return "", err
+	}
+	return c.store.Add(ctx, instanceID, memberID, pin)
+}
+
+func (c memberDoors) withdraw(ctx context.Context, directory mwanachamaactor.UserManager, instanceID, memberID string) {
+	left := c.reg.Leave(ctx, instanceID, memberID)
+	if errors.Is(left, agencies.ErrNothingToLeave) {
+		left = nil
+	}
+	if err := errors.Join(directory.LeaveAllGroups(ctx, memberID), c.residents.release(ctx, instanceID, memberID), left); err != nil {
+		slog.Default().Error("a member who could not be added was not fully withdrawn", "instance", instanceID, "member", memberID, "error", err.Error())
+	}
 }
 
 func (c memberDoors) replaceCode(w http.ResponseWriter, r *http.Request) {

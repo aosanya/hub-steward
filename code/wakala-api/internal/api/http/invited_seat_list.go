@@ -41,7 +41,7 @@ func (s invitedSeatRoutes) list(w http.ResponseWriter, r *http.Request) {
 
 func (s invitedSeatRoutes) seatsOf(ctx context.Context, um mwanachamaactor.UserManager, instanceID, groupID string) ([]invitedSeatRow, error) {
 	rows := []invitedSeatRow{}
-	kind, found, err := s.invitedKind(ctx, um, instanceID)
+	kind, found, err := invitedSeatKindOf(ctx, s.reg, um, instanceID)
 	if err != nil || !found {
 		return rows, err
 	}

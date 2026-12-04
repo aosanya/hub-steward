@@ -12,7 +12,9 @@ A member with no email address and no phone number signs in with a short sign-in
 | `PUT /instances/{id}/members/{member_id}/pin` | `{pin}` | 204; 400 for a PIN that is not four to six digits; 404 when the member is not the caller's |
 | `POST /auth/member-signin` | `{sign_in_code, pin}` | 201 with the `wakala_session` cookie and `{expires_at}`; 401 with one message for any failure; 429 `{locked_until}` when locked |
 
-The create route makes the actor, seats it in the group, and stores the PIN record. The sign-in code is in the create answer, and the adult responsible for the group can read it again (owner, 2026-12-03): the same adult may replace the PIN, so the code tells them nothing they could not already act on. The PIN is never readable.
+The create route makes the actor, admits it to the agency as a resident with the resident grants (the same path an invited member takes), seats it in the group, and stores the PIN record. If seating or storing fails, the membership, grants and group seat are withdrawn again, so no half-added member is left. A member added before this admission has no agency membership and reads nothing; they become a resident by signing in and asking to join (`POST /instances/{id}/join`), which an adult then approves.
+
+A member may be in several groups. Taking them out of one group ends only that registration and the seats held there; the agency membership, the sign-in code and PIN and the other groups stay. The sign-in code is in the create answer, and the adult responsible for the group can read it again (owner, 2026-12-03): the same adult may replace the PIN, so the code tells them nothing they could not already act on. The PIN is never readable.
 
 ## Storage
 

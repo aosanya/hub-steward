@@ -29,6 +29,7 @@ type setDesk struct {
 	caller    string
 	directory mwanachamaactor.UserManager
 	forms     forms.FormManager
+	invited   invitedSeatHolders
 }
 
 func (d *Deps) registerSetPageRoutes(mux *http.ServeMux, reg agencies.Registry, auth callers) {
@@ -54,7 +55,8 @@ func (d *Deps) setPageHandler(reg agencies.Registry, serve func(http.ResponseWri
 			return
 		}
 		announced := surveysAnnounced{FormManager: fm, audience: reg, instanceID: instanceID, rules: d.NotifyRules, agency: reg}
-		serve(w, r, setDesk{caller: accounts.IDFromContext(r.Context()), directory: directory, forms: announced})
+		invited := invitedSeatHolders{reg: reg, directory: directory, instanceID: instanceID}
+		serve(w, r, setDesk{caller: accounts.IDFromContext(r.Context()), directory: directory, forms: announced, invited: invited})
 	}
 }
 

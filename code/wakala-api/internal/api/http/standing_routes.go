@@ -26,6 +26,7 @@ type standingDesk struct {
 	caller    string
 	directory mwanachamaactor.UserManager
 	book      standing.Book
+	invited   invitedSeatHolders
 }
 
 func (d *Deps) registerStandingRoutes(mux *http.ServeMux, reg agencies.Registry, auth callers) {
@@ -59,7 +60,8 @@ func openStandingDesk(ctx context.Context, reg agencies.Registry, instanceID str
 	if err != nil {
 		return standingDesk{}, err
 	}
-	return standingDesk{caller: accounts.IDFromContext(ctx), directory: directory, book: standing.NewBook(records)}, nil
+	invited := invitedSeatHolders{reg: reg, directory: directory, instanceID: instanceID}
+	return standingDesk{caller: accounts.IDFromContext(ctx), directory: directory, book: standing.NewBook(records), invited: invited}, nil
 }
 
 func writeStandingErr(w http.ResponseWriter, err error) {

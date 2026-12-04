@@ -65,6 +65,13 @@ func (k setDesk) learnersOf(ctx context.Context, groupID string) ([]setTarget, e
 	for _, l := range leaders {
 		adults[l.ActorID] = true
 	}
+	invited, err := k.invited.in(ctx, groupID)
+	if err != nil {
+		return nil, err
+	}
+	for id := range invited {
+		adults[id] = true
+	}
 	out := []setTarget{}
 	for offset := 0; ; offset += memberPageSize {
 		page, err := k.directory.ListGroupMembers(ctx, groupID, offset, memberPageSize, "")
@@ -103,7 +110,11 @@ func (k setDesk) groupOfLearnerToAim(ctx context.Context, personID string) (stri
 		if err != nil {
 			return "", err
 		}
-		if !adult {
+		invited, err := k.invited.in(ctx, groupID)
+		if err != nil {
+			return "", err
+		}
+		if !adult && !invited[personID] {
 			return groupID, nil
 		}
 	}
