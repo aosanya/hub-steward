@@ -65,7 +65,7 @@ func TestNothingSetAnswersThePlatformDefaults(t *testing.T) {
 			t.Errorf("%s came from %q, want default", name, from)
 		}
 	}
-	if len(got.From) != 6 {
+	if len(got.From) != 7 {
 		t.Errorf("from names every value: %v", got.From)
 	}
 }
@@ -213,14 +213,14 @@ func TestPutNeedsAnInstanceAndAnId(t *testing.T) {
 	}
 }
 
-func TestOnlyTheThreeScopesAreKnown(t *testing.T) {
-	for _, name := range []string{"group", "seat", "task"} {
+func TestOnlyTheFourScopesAreKnown(t *testing.T) {
+	for _, name := range []string{"group", "seat", "task", "school"} {
 		if _, ok := ParseScope(name); !ok {
 			t.Errorf("%s unknown", name)
 		}
 	}
-	if _, ok := ParseScope("school"); ok {
-		t.Error("school is not a scope")
+	if _, ok := ParseScope("instance"); ok {
+		t.Error("instance is not a scope")
 	}
 }
 

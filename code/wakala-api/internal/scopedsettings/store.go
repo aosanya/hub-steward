@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -43,7 +44,7 @@ var (
 
 func ParseScope(name string) (Scope, bool) {
 	switch s := Scope(name); s {
-	case Group, Seat, Task:
+	case Group, Seat, Task, School:
 		return s, true
 	}
 	return "", false
@@ -74,12 +75,13 @@ func (f *Field[T]) UnmarshalJSON(raw []byte) error {
 }
 
 type Patch struct {
-	Marking        Field[string] `json:"marking"`
-	Wrong          Field[string] `json:"wrong"`
-	Chances        Field[int]    `json:"chances"`
-	KeepFileDays   Field[int]    `json:"keepFileDays"`
-	SubmitsOwnWork Field[bool]   `json:"submitsOwnWork"`
-	PinLength      Field[int]    `json:"pinLength"`
+	Marking        Field[string]   `json:"marking"`
+	Wrong          Field[string]   `json:"wrong"`
+	Chances        Field[int]      `json:"chances"`
+	KeepFileDays   Field[int]      `json:"keepFileDays"`
+	SubmitsOwnWork Field[bool]     `json:"submitsOwnWork"`
+	PinLength      Field[int]      `json:"pinLength"`
+	PenColours     Field[[]string] `json:"penColours"`
 }
 
 func ParsePatch(raw []byte) (Patch, error) {
@@ -96,6 +98,11 @@ func ParsePatch(raw []byte) (Patch, error) {
 }
 
 func (p Patch) Validate(scope Scope) error {
+	if scope == School {
+		if err := p.onlyPenColours(); err != nil {
+			return err
+		}
+	}
 	if v := p.Marking.Value; v != nil && *v != MarkingAIHelp && *v != MarkingByHand {
 		return fmt.Errorf("%w: marking is %s or %s", ErrInvalid, MarkingAIHelp, MarkingByHand)
 	}
@@ -117,16 +124,17 @@ func (p Patch) Validate(scope Scope) error {
 	if v := p.PinLength.Value; v != nil && (*v < memberpin.MinPINLength || *v > memberpin.MaxPINLength) {
 		return fmt.Errorf("%w: pinLength is %d to %d", ErrInvalid, memberpin.MinPINLength, memberpin.MaxPINLength)
 	}
-	return nil
+	return validatePenColours(p.PenColours.Value)
 }
 
 type Values struct {
-	Marking        *string `json:"marking"`
-	Wrong          *string `json:"wrong"`
-	Chances        *int    `json:"chances"`
-	KeepFileDays   *int    `json:"keepFileDays"`
-	SubmitsOwnWork *bool   `json:"submitsOwnWork"`
-	PinLength      *int    `json:"pinLength"`
+	Marking        *string   `json:"marking"`
+	Wrong          *string   `json:"wrong"`
+	Chances        *int      `json:"chances"`
+	KeepFileDays   *int      `json:"keepFileDays"`
+	SubmitsOwnWork *bool     `json:"submitsOwnWork"`
+	PinLength      *int      `json:"pinLength"`
+	PenColours     *[]string `json:"penColours"`
 }
 
 type Resolved struct {
@@ -136,6 +144,7 @@ type Resolved struct {
 	KeepFileDays   int               `json:"keepFileDays"`
 	SubmitsOwnWork bool              `json:"submitsOwnWork"`
 	PinLength      int               `json:"pinLength"`
+	PenColours     []string          `json:"penColours"`
 	From           map[string]string `json:"from"`
 }
 
@@ -149,13 +158,14 @@ type settingRow struct {
 	KeepFileDays   *int
 	SubmitsOwnWork *bool
 	PinLength      *int
+	PenColours     *[]string `gorm:"serializer:json"`
 	UpdatedAt      time.Time
 }
 
 func (settingRow) TableName() string { return "scoped_settings" }
 
 func (r settingRow) values() Values {
-	return Values{Marking: r.Marking, Wrong: r.Wrong, Chances: r.Chances, KeepFileDays: r.KeepFileDays, SubmitsOwnWork: r.SubmitsOwnWork, PinLength: r.PinLength}
+	return Values{Marking: r.Marking, Wrong: r.Wrong, Chances: r.Chances, KeepFileDays: r.KeepFileDays, SubmitsOwnWork: r.SubmitsOwnWork, PinLength: r.PinLength, PenColours: r.PenColours}
 }
 
 func apply[T any](into **T, f Field[T]) {
@@ -171,6 +181,7 @@ func (r *settingRow) apply(p Patch) {
 	apply(&r.KeepFileDays, p.KeepFileDays)
 	apply(&r.SubmitsOwnWork, p.SubmitsOwnWork)
 	apply(&r.PinLength, p.PinLength)
+	apply(&r.PenColours, p.PenColours)
 }
 
 type Store struct{ db *gorm.DB }
@@ -281,5 +292,6 @@ func resolveLayers(layers []layer) Resolved {
 	r.KeepFileDays, r.From["keepFileDays"] = pick(layers, func(v Values) *int { return v.KeepFileDays }, DefaultKeepFileDays)
 	r.SubmitsOwnWork, r.From["submitsOwnWork"] = pick(layers, func(v Values) *bool { return v.SubmitsOwnWork }, true)
 	r.PinLength, r.From["pinLength"] = pick(layers, func(v Values) *int { return v.PinLength }, memberpin.DefaultPINLength)
+	r.PenColours, r.From["penColours"] = pick(layers, func(v Values) *[]string { return v.PenColours }, slices.Clone(unsetPenColours))
 	return r
 }

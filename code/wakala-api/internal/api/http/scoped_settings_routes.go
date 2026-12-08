@@ -76,8 +76,14 @@ func leaderOfAGroupOfSeat(seatID string) leadershipCheck {
 	}
 }
 
+func ownerAlone(context.Context, settingsDirectory, string) (bool, error) {
+	return false, nil
+}
+
 func leadershipFor(scope scopedsettings.Scope, id string) leadershipCheck {
 	switch scope {
+	case scopedsettings.School:
+		return ownerAlone
 	case scopedsettings.Group:
 		return leaderOfGroup(id)
 	case scopedsettings.Seat:
@@ -110,13 +116,24 @@ func ownerOrLeader(ctx context.Context, reg agencies.Registry, dirs settingsDire
 
 func widerScopes(scope scopedsettings.Scope, id string, r *http.Request) []scopedsettings.Ref {
 	refs := []scopedsettings.Ref{{Scope: scope, ID: id}}
+	if scope == scopedsettings.School {
+		return refs
+	}
 	if scope == scopedsettings.Task {
 		refs = appendNamed(refs, scopedsettings.Seat, r.URL.Query().Get("seat"))
 	}
 	if scope != scopedsettings.Group {
 		refs = appendNamed(refs, scopedsettings.Group, r.URL.Query().Get("group"))
 	}
-	return refs
+	return appendNamed(refs, scopedsettings.School, r.PathValue("instanceID"))
+}
+
+func settingsScope(r *http.Request) (scopedsettings.Scope, bool) {
+	scope, ok := scopedsettings.ParseScope(r.PathValue("scope"))
+	if scope == scopedsettings.School && r.PathValue("id") != r.PathValue("instanceID") {
+		return "", false
+	}
+	return scope, ok
 }
 
 func appendNamed(refs []scopedsettings.Ref, scope scopedsettings.Scope, id string) []scopedsettings.Ref {
@@ -128,7 +145,7 @@ func appendNamed(refs []scopedsettings.Ref, scope scopedsettings.Scope, id strin
 
 func readScopedSettings(reg agencies.Registry, store *scopedsettings.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		scope, ok := scopedsettings.ParseScope(r.PathValue("scope"))
+		scope, ok := settingsScope(r)
 		if !ok {
 			writeErr(w, http.StatusNotFound, "unknown scope")
 			return
@@ -149,7 +166,7 @@ func readScopedSettings(reg agencies.Registry, store *scopedsettings.Store) http
 
 func writeScopedSettings(reg agencies.Registry, store *scopedsettings.Store, dirs settingsDirectories) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		scope, ok := scopedsettings.ParseScope(r.PathValue("scope"))
+		scope, ok := settingsScope(r)
 		if !ok {
 			writeErr(w, http.StatusNotFound, "unknown scope")
 			return
