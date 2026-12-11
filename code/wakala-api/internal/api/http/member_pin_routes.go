@@ -101,6 +101,15 @@ func (c memberDoors) addMember(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, fmt.Sprintf("a PIN in this group is exactly %d digits", length))
 		return
 	}
+	taken, err := c.nameTaken(ctx, directory, instanceID, name)
+	if err != nil {
+		writeInternalErr(w, err)
+		return
+	}
+	if taken {
+		writeErr(w, http.StatusConflict, "a learner with this name already exists in this agency")
+		return
+	}
 	member, err := directory.CreateActor(ctx, mwanachamaactor.Actor{DisplayName: name})
 	if err != nil {
 		writeInternalErr(w, err)
@@ -113,6 +122,24 @@ func (c memberDoors) addMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"member_id": member.ID, "sign_in_code": code})
+}
+
+func (c memberDoors) nameTaken(ctx context.Context, directory mwanachamaactor.UserManager, instanceID, name string) (bool, error) {
+	actors, err := directory.ListActors(ctx)
+	if err != nil {
+		return false, err
+	}
+	var sameName []string
+	for _, a := range actors {
+		if memberpin.SameName(a.DisplayName, name) {
+			sameName = append(sameName, a.ID)
+		}
+	}
+	if len(sameName) == 0 {
+		return false, nil
+	}
+	held, err := c.store.Codes(ctx, instanceID, sameName)
+	return len(held) > 0, err
 }
 
 func (c memberDoors) enrol(ctx context.Context, directory mwanachamaactor.UserManager, instanceID, groupID, memberID, pin string) (string, error) {
