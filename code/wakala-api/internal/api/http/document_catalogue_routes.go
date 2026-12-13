@@ -21,14 +21,16 @@ const (
 	documentEntryPath     = documentCataloguePath + "/entries/{slug}"
 	documentKeeperPath    = documentEntryPath + "/keepers/{actor_id}"
 	documentCopyPath      = documentCataloguePath + "/copies/{subject}/{person_id}"
+	documentCopiesPath    = documentCataloguePath + "/copies/{subject}"
 )
 
 var (
-	errNoSuchDocument = errors.New("no such document")
-	errBadDocument    = errors.New("a document needs a slug of small letters, digits and dashes, a name and a JSON object")
-	errCopyHeld       = errors.New("this person already has a copy")
-	errNoGrants       = errors.New("permissions are not kept on this server")
-	documentSlug      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+	errNoSuchDocument   = errors.New("no such document")
+	errBadDocument      = errors.New("a document needs a slug of small letters, digits and dashes, a name and a JSON object")
+	errCopyHeld         = errors.New("this person already has a copy")
+	errAssignmentClosed = errors.New("this assignment is closed")
+	errNoGrants         = errors.New("permissions are not kept on this server")
+	documentSlug        = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 )
 
 type documentDesk struct {
@@ -56,6 +58,8 @@ func (d *Deps) registerDocumentCatalogueRoutes(mux *http.ServeMux, reg agencies.
 		"DELETE " + documentKeeperPath:              removeKeeper,
 		"GET " + documentCopyPath:                   readCopy,
 		"PUT " + documentCopyPath:                   putCopy,
+		"GET " + documentCopiesPath:                 listCopies,
+		"DELETE " + documentCopiesPath:              dropCopies,
 	}
 	for pattern, serve := range routes {
 		mux.HandleFunc(pattern, auth.require(d.documentHandler(reg, serve)))
@@ -132,7 +136,7 @@ func writeDocumentErr(w http.ResponseWriter, err error) {
 		writeErr(w, http.StatusNotFound, errNoSuchDocument.Error())
 	case errors.Is(err, errBadDocument), errors.Is(err, catalog.ErrInvalidEntry), errors.Is(err, catalog.ErrInvalidRecord):
 		writeErr(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, errCopyHeld), errors.Is(err, catalog.ErrEntryExists):
+	case errors.Is(err, errCopyHeld), errors.Is(err, errAssignmentClosed), errors.Is(err, catalog.ErrEntryExists):
 		writeErr(w, http.StatusConflict, err.Error())
 	case errors.Is(err, errNoGrants):
 		writeErr(w, http.StatusServiceUnavailable, err.Error())

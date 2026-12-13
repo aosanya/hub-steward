@@ -39,6 +39,11 @@ type Photos interface {
 	DeleteFile(ctx context.Context, fileID string) error
 }
 
+type Answers interface {
+	FileIDsOfMember(ctx context.Context, memberID string) ([]string, error)
+	EraseMember(ctx context.Context, memberID string) ([]string, error)
+}
+
 type Pins interface {
 	DeleteForMember(ctx context.Context, memberID string) error
 }
@@ -46,7 +51,9 @@ type Pins interface {
 type Services struct {
 	Directory Directory
 	Records   Records
+	Copies    Records
 	Photos    Photos
+	Answers   Answers
 	Pins      Pins
 }
 
@@ -68,7 +75,10 @@ func (e Eraser) Withdraw(ctx context.Context, s Services, adultID, memberID stri
 	if err != nil || outcome == AlreadyDone {
 		return outcome, err
 	}
-	if err := eraseEverything(ctx, s, memberID); err != nil {
+	if err := EraseHeld(ctx, s, memberID); err != nil {
+		return 0, err
+	}
+	if err := eraseAccount(ctx, s.Directory, memberID); err != nil {
 		return 0, err
 	}
 	if _, err := s.Directory.RevokeDelegation(ctx, delegation.ID, Note); err != nil && !errors.Is(err, actor.ErrDelegationRevoked) {
@@ -107,33 +117,79 @@ func (e Eraser) now() time.Time {
 	return e.Now()
 }
 
-func eraseEverything(ctx context.Context, s Services, memberID string) error {
-	if err := erasePhotosThenRecords(ctx, s, memberID); err != nil {
+func EraseHeld(ctx context.Context, s Services, memberID string) error {
+	records := holding{find: s.Records.PhotoIDsOfHolder, erase: s.Records.EraseRecordsOfHolder, finding: "find photos", erasing: "erase records"}
+	if err := records.eraseAfterItsPhotos(ctx, s.Photos, memberID); err != nil {
 		return err
+	}
+	if s.Copies != nil {
+		copies := holding{find: s.Copies.PhotoIDsOfHolder, erase: s.Copies.EraseRecordsOfHolder, finding: "find copy photos", erasing: "erase copies"}
+		if err := copies.eraseAfterItsPhotos(ctx, s.Photos, memberID); err != nil {
+			return err
+		}
+	}
+	if s.Answers != nil {
+		answers := holding{find: s.Answers.FileIDsOfMember, erase: s.Answers.EraseMember, finding: "find answer photos", erasing: "erase answers"}
+		if err := answers.eraseAfterItsPhotos(ctx, s.Photos, memberID); err != nil {
+			return err
+		}
 	}
 	if err := s.Pins.DeleteForMember(ctx, memberID); err != nil {
 		return StepError{Step: "delete PIN", Err: err}
 	}
-	if _, err := s.Directory.EraseActor(ctx, memberID, Note); err != nil && !errors.Is(err, actor.ErrActorNotFound) {
+	return nil
+}
+
+func eraseAccount(ctx context.Context, dir Directory, memberID string) error {
+	if _, err := dir.EraseActor(ctx, memberID, Note); err != nil && !errors.Is(err, actor.ErrActorNotFound) {
 		return StepError{Step: "erase actor", Err: err}
 	}
 	return nil
 }
 
-func erasePhotosThenRecords(ctx context.Context, s Services, memberID string) error {
-	held, err := s.Records.PhotoIDsOfHolder(ctx, memberID)
+type Leaders interface {
+	ListLedGroups(ctx context.Context, actorID string) ([]models.Group, error)
+	ListGroupLeaders(ctx context.Context, groupID string) ([]models.GroupLeader, error)
+}
+
+func RefuseWhileSoleLeader(ctx context.Context, l Leaders, actorID string) error {
+	groups, err := l.ListLedGroups(ctx, actorID)
 	if err != nil {
-		return StepError{Step: "find photos", Err: err}
+		return StepError{Step: "find groups led", Err: err}
 	}
-	if err := deletePhotos(ctx, s.Photos, held); err != nil {
+	for _, group := range groups {
+		leaders, err := l.ListGroupLeaders(ctx, group.ID)
+		if err != nil {
+			return StepError{Step: "find group leaders", Err: err}
+		}
+		if !slices.ContainsFunc(leaders, func(leader models.GroupLeader) bool { return leader.ActorID != actorID }) {
+			return actor.ErrSoleGroupLeader
+		}
+	}
+	return nil
+}
+
+type holding struct {
+	find    func(ctx context.Context, memberID string) ([]string, error)
+	erase   func(ctx context.Context, memberID string) ([]string, error)
+	finding string
+	erasing string
+}
+
+func (h holding) eraseAfterItsPhotos(ctx context.Context, photos Photos, memberID string) error {
+	held, err := h.find(ctx, memberID)
+	if err != nil {
+		return StepError{Step: h.finding, Err: err}
+	}
+	if err := deletePhotos(ctx, photos, held); err != nil {
 		return err
 	}
-	erased, err := s.Records.EraseRecordsOfHolder(ctx, memberID)
+	erased, err := h.erase(ctx, memberID)
 	if err != nil {
-		return StepError{Step: "erase records", Err: err}
+		return StepError{Step: h.erasing, Err: err}
 	}
 	unseen := slices.DeleteFunc(erased, func(id string) bool { return slices.Contains(held, id) })
-	return deletePhotos(ctx, s.Photos, unseen)
+	return deletePhotos(ctx, photos, unseen)
 }
 
 func deletePhotos(ctx context.Context, photos Photos, ids []string) error {

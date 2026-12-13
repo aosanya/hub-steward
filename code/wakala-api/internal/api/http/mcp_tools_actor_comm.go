@@ -123,6 +123,7 @@ func (d *Deps) invokeActorTool(ctx context.Context, name, action, instanceID str
 			return nil, err
 		}
 	}
+	m = erasesWhatItHolds{UserManager: m, services: d.WithdrawalServices, instanceID: instanceID}
 	announced := withheldFromMembers(quietDeclinesUnseen{joinDecisionsAnnounced{UserManager: m, rooms: d.Registry, instanceID: instanceID, rules: d.NotifyRules, agency: d.Registry}}, action)
 	tools, err := actorroutes.BuildToolsFor(announced, mount)
 	if err != nil {

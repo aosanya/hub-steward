@@ -48,13 +48,16 @@ func (k documentDesk) mayWriteCopy(ctx context.Context, personID string) (bool, 
 
 func readCopy(w http.ResponseWriter, r *http.Request, k documentDesk) {
 	subject, personID := r.PathValue("subject"), r.PathValue("person_id")
+	marker := false
 	if personID != k.caller {
-		ok, err := k.mayWriteCopy(r.Context(), personID)
+		var allowed bool
+		var err error
+		marker, allowed, err = k.adultAccess(r.Context(), personID)
 		if err != nil {
 			writeDocumentErr(w, err)
 			return
 		}
-		if !ok {
+		if !allowed {
 			writeDocumentErr(w, errNoSuchDocument)
 			return
 		}
@@ -67,7 +70,11 @@ func readCopy(w http.ResponseWriter, r *http.Request, k documentDesk) {
 		writeDocumentErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, copyView{Subject: subject, PersonID: personID, Doc: json.RawMessage(held.Doc)})
+	doc := json.RawMessage(held.Doc)
+	if !marker {
+		doc = hiddenFromHolder(held.Doc)
+	}
+	writeJSON(w, http.StatusOK, copyView{Subject: subject, PersonID: personID, Doc: doc})
 }
 
 func putCopy(w http.ResponseWriter, r *http.Request, k documentDesk) {
@@ -80,6 +87,16 @@ func putCopy(w http.ResponseWriter, r *http.Request, k documentDesk) {
 	var object map[string]any
 	if json.Unmarshal(body.Doc, &object) != nil || object == nil {
 		writeDocumentErr(w, errBadDocument)
+		return
+	}
+	if a, found, err := k.assignmentOf(r.Context(), subject); err != nil || found {
+		if err != nil {
+			writeDocumentErr(w, err)
+			return
+		}
+		var doc map[string]any
+		_ = json.Unmarshal(body.Doc, &doc)
+		putAssignedCopy(w, r, k, a, doc)
 		return
 	}
 	ok, err := k.mayWriteCopy(r.Context(), personID)
@@ -114,4 +131,14 @@ func (k documentDesk) writeOnce(ctx context.Context, subject, personID, doc stri
 	}
 	_, err = k.documents.PutRecord(ctx, catalog.Record{SubjectID: subject, HolderID: personID, Doc: doc})
 	return err
+}
+
+func hiddenFromHolder(doc string) json.RawMessage {
+	shown := readObject(doc)
+	hideUnmarked(shown)
+	text, err := objectText(shown)
+	if err != nil {
+		return json.RawMessage(doc)
+	}
+	return json.RawMessage(text)
 }

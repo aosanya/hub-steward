@@ -77,9 +77,27 @@ func (k documentDesk) sharesAGroupWith(ctx context.Context, personID string) (bo
 	return false, nil
 }
 
+func (k documentDesk) listable(ctx context.Context, e catalog.Entry) (bool, error) {
+	if k.composes {
+		return k.sees(ctx, e)
+	}
+	if k.catalogue == skillsCatalogue {
+		return true, nil
+	}
+	whole, err := k.documents.GetEntry(ctx, e.Slug)
+	if err != nil {
+		return false, err
+	}
+	a, ok := assignmentOfEntry(whole)
+	if !ok {
+		return false, nil
+	}
+	return k.aimedAtPerson(ctx, a, k.caller)
+}
+
 func (k documentDesk) seen(ctx context.Context, slug string) (catalog.Entry, error) {
 	if !k.composes {
-		return catalog.Entry{}, errNoSuchDocument
+		return k.learnerSees(ctx, slug)
 	}
 	e, err := k.documents.GetEntry(ctx, slug)
 	if err != nil {
@@ -96,7 +114,7 @@ func (k documentDesk) seen(ctx context.Context, slug string) (catalog.Entry, err
 }
 
 func listDocuments(w http.ResponseWriter, r *http.Request, k documentDesk) {
-	if !k.composes {
+	if !k.composes && !k.learnerLists() {
 		writeDocumentErr(w, errNoSuchDocument)
 		return
 	}
@@ -108,7 +126,7 @@ func listDocuments(w http.ResponseWriter, r *http.Request, k documentDesk) {
 	}
 	items := []documentView{}
 	for _, e := range page {
-		ok, err := k.sees(r.Context(), e)
+		ok, err := k.listable(r.Context(), e)
 		if err != nil {
 			writeDocumentErr(w, err)
 			return
